@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 @Service
 @Transactional
@@ -50,6 +51,15 @@ public class ReportTaskService {
         requireStatus(task, ReportStatus.PENDING, ReportStatus.RUNNING);
         task.setStatus(ReportStatus.RUNNING);
         task.setStartedAt(clock.instant());
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markFailedBeforeStart(UUID id) {
+        ReportTask task = requireTask(id);
+        requireStatus(task, ReportStatus.PENDING, ReportStatus.FAILED);
+        task.setStatus(ReportStatus.FAILED);
+        task.setErrorMessage(ServiceMessages.REPORT_PROCESSING_FAILED);
+        task.setFinishedAt(clock.instant());
     }
 
     public void markDone(UUID id, String resultJson) {

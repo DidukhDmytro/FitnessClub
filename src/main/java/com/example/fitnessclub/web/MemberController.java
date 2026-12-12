@@ -33,6 +33,7 @@ public class MemberController {
 
     public static final String BASE_PATH = "/api/members";
     private static final String ID_PATH = "/{id}";
+    private static final String SORT_QUERY_PARAMETER = "sort";
     private static final Set<String> SORTABLE_PROPERTIES = Set.of("id", "fullName", "email", "phone");
 
     private final MemberService memberService;
@@ -62,7 +63,12 @@ public class MemberController {
             @RequestParam(name = "size", defaultValue = PageableMapper.DEFAULT_SIZE_PARAMETER) int size,
             @RequestParam MultiValueMap<String, String> queryParameters
     ) {
-        Pageable pageable = pageableMapper.toPageable(page, size, queryParameters.get("sort"), SORTABLE_PROPERTIES);
+        Pageable pageable = pageableMapper.toPageable(
+                page,
+                size,
+                queryParameters.get(SORT_QUERY_PARAMETER),
+                SORTABLE_PROPERTIES
+        );
         return memberMapper.toPageResponse(memberService.list(pageable));
     }
 

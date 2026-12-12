@@ -22,6 +22,7 @@ public class ServiceMessages {
             "Report task %s cannot transition from %s to %s";
     public static final String REPORT_PROCESSING_FAILED = "Trainer workload report processing failed";
     public static final String REPORT_WORKER_FAILED_LOG = "Report processing failed for task %s";
+    public static final String REPORT_EXECUTOR_REJECTED_LOG = "Report executor rejected task %s";
     public static final String REPORT_FAILURE_STATUS_FAILED_LOG = "Could not mark report task %s as failed";
     public static final String REPORT_FAILURE_STATUS_UPDATE = "Could not persist failed report task status";
     public static final String REPORT_CALCULATION_INTERRUPTED = "Report calculation was interrupted";

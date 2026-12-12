@@ -16,6 +16,7 @@ import com.example.fitnessclub.domain.enumerate.EnrollmentStatus;
 import com.example.fitnessclub.domain.enumerate.SessionStatus;
 import com.example.fitnessclub.exception.BusinessRuleViolationException;
 import com.example.fitnessclub.exception.EntityNotFoundException;
+import com.example.fitnessclub.exception.InvalidArgumentException;
 import com.example.fitnessclub.exception.InvalidStateTransitionException;
 import com.example.fitnessclub.repository.ClassSessionRepository;
 import com.example.fitnessclub.repository.EnrollmentRepository;
@@ -217,7 +218,7 @@ class ClassSessionServiceTest {
                 NOW.plusSeconds(60),
                 VALID_DURATION_MINUTES,
                 0
-        )).isInstanceOf(BusinessRuleViolationException.class);
+        )).isInstanceOf(InvalidArgumentException.class);
 
         verifyNoInteractions(trainerRepository, classSessionRepository, enrollmentRepository);
     }
@@ -230,7 +231,7 @@ class ClassSessionServiceTest {
                 NOW.plusSeconds(60),
                 14,
                 VALID_CAPACITY
-        )).isInstanceOf(BusinessRuleViolationException.class);
+        )).isInstanceOf(InvalidArgumentException.class);
 
         verifyNoInteractions(trainerRepository, classSessionRepository, enrollmentRepository);
     }
@@ -243,7 +244,7 @@ class ClassSessionServiceTest {
                 NOW.plusSeconds(60),
                 481,
                 VALID_CAPACITY
-        )).isInstanceOf(BusinessRuleViolationException.class);
+        )).isInstanceOf(InvalidArgumentException.class);
 
         verifyNoInteractions(trainerRepository, classSessionRepository, enrollmentRepository);
     }

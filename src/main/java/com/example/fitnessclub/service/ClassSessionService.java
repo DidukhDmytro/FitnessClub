@@ -16,6 +16,7 @@ import com.example.fitnessclub.domain.enumerate.EnrollmentStatus;
 import com.example.fitnessclub.domain.enumerate.SessionStatus;
 import com.example.fitnessclub.exception.BusinessRuleViolationException;
 import com.example.fitnessclub.exception.EntityNotFoundException;
+import com.example.fitnessclub.exception.InvalidArgumentException;
 import com.example.fitnessclub.exception.ServiceMessages;
 import com.example.fitnessclub.repository.ClassSessionRepository;
 import com.example.fitnessclub.repository.EnrollmentRepository;
@@ -158,10 +159,10 @@ public class ClassSessionService {
 
     private void validateSessionFields(int durationMinutes, int capacity) {
         if (capacity < MIN_CAPACITY) {
-            throw new BusinessRuleViolationException(ServiceMessages.SESSION_CAPACITY_INVALID);
+            throw new InvalidArgumentException(ServiceMessages.SESSION_CAPACITY_INVALID);
         }
         if (durationMinutes < MIN_DURATION_MINUTES || durationMinutes > MAX_DURATION_MINUTES) {
-            throw new BusinessRuleViolationException(ServiceMessages.SESSION_DURATION_INVALID);
+            throw new InvalidArgumentException(ServiceMessages.SESSION_DURATION_INVALID);
         }
     }
 

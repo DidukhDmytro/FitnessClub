@@ -38,6 +38,7 @@ public class ClassSessionController {
     private static final String ID_PATH = "/{id}";
     private static final String COMPLETE_PATH = "/{id}/complete";
     private static final String CANCEL_PATH = "/{id}/cancel";
+    private static final String SORT_QUERY_PARAMETER = "sort";
     private static final Set<String> SORTABLE_PROPERTIES = Set.of(
             "id", "name", "trainer.fullName", "startTime", "endTime", "durationMinutes", "capacity", "status"
     );
@@ -80,7 +81,12 @@ public class ClassSessionController {
             @RequestParam(name = "size", defaultValue = PageableMapper.DEFAULT_SIZE_PARAMETER) int size,
             @RequestParam MultiValueMap<String, String> queryParameters
     ) {
-        Pageable pageable = pageableMapper.toPageable(page, size, queryParameters.get("sort"), SORTABLE_PROPERTIES);
+        Pageable pageable = pageableMapper.toPageable(
+                page,
+                size,
+                queryParameters.get(SORT_QUERY_PARAMETER),
+                SORTABLE_PROPERTIES
+        );
         return classSessionMapper.toPageResponse(classSessionService.list(trainerId, date, status, pageable));
     }
 

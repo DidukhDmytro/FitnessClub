@@ -1,14 +1,12 @@
 package com.example.fitnessclub.service;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
-import com.example.fitnessclub.config.ReportProperties;
 import com.example.fitnessclub.repository.TrainerRepository;
 import com.example.fitnessclub.repository.TrainerWorkloadProjection;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,8 +42,7 @@ class TrainerWorkloadReportCalculatorTest {
     void setUp() {
         calculator = new TrainerWorkloadReportCalculator(
                 trainerRepository,
-                APP_ZONE,
-                new ReportProperties(Duration.ZERO, new ReportProperties.ExecutorProperties(2, 4, 50))
+                APP_ZONE
         );
     }
 

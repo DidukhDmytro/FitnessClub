@@ -1,9 +1,11 @@
 package com.example.fitnessclub.service;
 
 import java.time.LocalDate;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
+import com.example.fitnessclub.config.ReportProperties;
 import com.example.fitnessclub.domain.ReportTask;
 import com.example.fitnessclub.exception.ServiceMessages;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +27,8 @@ class ReportWorkerTest {
     private static final LocalDate FROM = LocalDate.of(2026, 1, 1);
     private static final LocalDate TO = LocalDate.of(2026, 1, 31);
     private static final String RESULT_JSON = "[{\"sessionsTotal\":2}]";
+    private static final ReportProperties REPORT_PROPERTIES =
+            new ReportProperties(Duration.ZERO, new ReportProperties.ExecutorProperties(2, 4, 50));
 
     @Mock
     private ReportTaskService reportTaskService;
@@ -37,7 +41,7 @@ class ReportWorkerTest {
 
     @BeforeEach
     void setUp() {
-        reportWorker = new ReportWorker(reportTaskService, calculator, objectMapper);
+        reportWorker = new ReportWorker(reportTaskService, calculator, objectMapper, REPORT_PROPERTIES);
     }
 
     @Test

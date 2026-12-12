@@ -34,6 +34,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 @Slf4j
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
+    private static final String ERRORS_PROPERTY = "errors";
+
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<Object> handleEntityNotFound(EntityNotFoundException exception) {
         return problem(
@@ -192,7 +194,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 ApiMessages.VALIDATION_TITLE,
                 ApiMessages.VALIDATION_FAILED
         );
-        detail.setProperty("errors", errors);
+        detail.setProperty(ERRORS_PROPERTY, errors);
         return ResponseEntity.status(status).headers(headers).body(detail);
     }
 

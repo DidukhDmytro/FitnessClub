@@ -12,6 +12,7 @@ import com.example.fitnessclub.domain.enumerate.ReportStatus;
 import com.example.fitnessclub.exception.EntityNotFoundException;
 import com.example.fitnessclub.exception.InvalidArgumentException;
 import com.example.fitnessclub.exception.InvalidStateTransitionException;
+import com.example.fitnessclub.exception.ServiceMessages;
 import com.example.fitnessclub.repository.ReportTaskRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -155,6 +156,33 @@ class ReportTaskServiceTest {
         assertThat(task.getStatus()).isEqualTo(ReportStatus.DONE);
         assertThat(task.getResultJson()).isEqualTo("[{\"sessionsTotal\":1}]");
         assertThat(task.getFinishedAt()).isEqualTo(NOW);
+        verify(reportTaskRepository).findById(TASK_ID);
+        verifyNoMoreInteractions(reportTaskRepository, eventPublisher);
+    }
+
+    @Test
+    void marksPendingTaskFailedBeforeStartWithSafeMessageAndFinishTime() {
+        ReportTask task = task(ReportStatus.PENDING);
+        when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+
+        reportTaskService.markFailedBeforeStart(TASK_ID);
+
+        assertThat(task.getStatus()).isEqualTo(ReportStatus.FAILED);
+        assertThat(task.getErrorMessage()).isEqualTo(ServiceMessages.REPORT_PROCESSING_FAILED);
+        assertThat(task.getFinishedAt()).isEqualTo(NOW);
+        verify(reportTaskRepository).findById(TASK_ID);
+        verifyNoMoreInteractions(reportTaskRepository, eventPublisher);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ReportStatus.class, names = {"RUNNING", "DONE", "FAILED"})
+    void rejectsFailedBeforeStartTransitionFromAnyStateExceptPending(ReportStatus status) {
+        ReportTask task = task(status);
+        when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+
+        assertThatThrownBy(() -> reportTaskService.markFailedBeforeStart(TASK_ID))
+                .isInstanceOf(InvalidStateTransitionException.class);
+
         verify(reportTaskRepository).findById(TASK_ID);
         verifyNoMoreInteractions(reportTaskRepository, eventPublisher);
     }
