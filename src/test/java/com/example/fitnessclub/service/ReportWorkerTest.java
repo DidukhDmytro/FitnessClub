@@ -1,0 +1,81 @@
+package com.example.fitnessclub.service;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import com.example.fitnessclub.domain.ReportTask;
+import com.example.fitnessclub.exception.ServiceMessages;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.ObjectMapper;
+
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ReportWorkerTest {
+
+    private static final UUID TASK_ID = UUID.fromString("88888888-8888-8888-8888-888888888888");
+    private static final LocalDate FROM = LocalDate.of(2026, 1, 1);
+    private static final LocalDate TO = LocalDate.of(2026, 1, 31);
+    private static final String RESULT_JSON = "[{\"sessionsTotal\":2}]";
+
+    @Mock
+    private ReportTaskService reportTaskService;
+    @Mock
+    private TrainerWorkloadReportCalculator calculator;
+    @Mock
+    private ObjectMapper objectMapper;
+
+    private ReportWorker reportWorker;
+
+    @BeforeEach
+    void setUp() {
+        reportWorker = new ReportWorker(reportTaskService, calculator, objectMapper);
+    }
+
+    @Test
+    void processesTaskAndStoresSerializedResultInOrder() throws Exception {
+        ReportTask task = new ReportTask();
+        task.setPeriodFrom(FROM);
+        task.setPeriodTo(TO);
+        List<TrainerWorkloadRow> rows = List.of();
+        when(reportTaskService.get(TASK_ID)).thenReturn(task);
+        when(calculator.calculate(FROM, TO)).thenReturn(rows);
+        when(objectMapper.writeValueAsString(rows)).thenReturn(RESULT_JSON);
+
+        reportWorker.process(new ReportRequestedEvent(TASK_ID));
+
+        InOrder order = inOrder(reportTaskService, calculator, objectMapper);
+        order.verify(reportTaskService).markRunning(TASK_ID);
+        order.verify(reportTaskService).get(TASK_ID);
+        order.verify(calculator).calculate(FROM, TO);
+        order.verify(objectMapper).writeValueAsString(rows);
+        order.verify(reportTaskService).markDone(TASK_ID, RESULT_JSON);
+        verifyNoMoreInteractions(reportTaskService, calculator, objectMapper);
+    }
+
+    @Test
+    void marksTaskFailedWhenCalculationThrows() {
+        ReportTask task = new ReportTask();
+        task.setPeriodFrom(FROM);
+        task.setPeriodTo(TO);
+        when(reportTaskService.get(TASK_ID)).thenReturn(task);
+        when(calculator.calculate(FROM, TO)).thenThrow(new IllegalStateException("internal detail"));
+
+        reportWorker.process(new ReportRequestedEvent(TASK_ID));
+
+        InOrder order = inOrder(reportTaskService, calculator);
+        order.verify(reportTaskService).markRunning(TASK_ID);
+        order.verify(reportTaskService).get(TASK_ID);
+        order.verify(calculator).calculate(FROM, TO);
+        order.verify(reportTaskService).markFailed(TASK_ID, ServiceMessages.REPORT_PROCESSING_FAILED);
+        verifyNoMoreInteractions(reportTaskService, calculator, objectMapper);
+    }
+}

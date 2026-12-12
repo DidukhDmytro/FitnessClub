@@ -1,0 +1,17 @@
+### Request a trainer workload report
+POST {{baseUrl}}/api/reports/trainer-workload
+Content-Type: application/json
+
+{
+  "from": "{{reportFrom}}",
+  "to": "{{reportTo}}"
+}
+
+> {%
+client.global.set("reportId", response.body.id);
+client.global.set("reportLocation", response.headers.valueOf("Location"));
+%}
+
+### Poll until status is DONE or FAILED
+GET {{baseUrl}}/api/reports/{{reportId}}
+Accept: application/json

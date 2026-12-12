@@ -1,0 +1,57 @@
+### Create trainer
+POST {{baseUrl}}/api/trainers
+Content-Type: application/json
+
+{
+  "fullName": "HTTP Client Trainer",
+  "email": "trainer-{{$uuid}}@example.com",
+  "specialization": "Strength"
+}
+
+> {%
+client.global.set("trainerId", response.body.id);
+%}
+
+### Create first member
+POST {{baseUrl}}/api/members
+Content-Type: application/json
+
+{
+  "fullName": "HTTP Client Member One",
+  "email": "member-one-{{trainerId}}@example.com",
+  "phone": "555-0101"
+}
+
+> {%
+client.global.set("memberOneId", response.body.id);
+%}
+
+### Create second member
+POST {{baseUrl}}/api/members
+Content-Type: application/json
+
+{
+  "fullName": "HTTP Client Member Two",
+  "email": "member-two-{{trainerId}}@example.com",
+  "phone": "555-0102"
+}
+
+> {%
+client.global.set("memberTwoId", response.body.id);
+%}
+
+### Create session
+POST {{baseUrl}}/api/sessions
+Content-Type: application/json
+
+{
+  "name": "HTTP Client Session",
+  "trainerId": "{{trainerId}}",
+  "startTime": "{{sessionStart}}",
+  "durationMinutes": 60,
+  "capacity": 2
+}
+
+> {%
+client.global.set("sessionId", response.body.id);
+%}

@@ -1,0 +1,141 @@
+### Register unique trainer email, then repeat it to demonstrate 409
+POST {{baseUrl}}/api/trainers
+Content-Type: application/json
+
+{
+  "fullName": "Duplicate Email Example",
+  "email": "duplicate-{{$uuid}}@example.com"
+}
+
+> {%
+client.global.set("duplicateEmail", response.body.email);
+%}
+
+### Duplicate email (409 Conflict)
+POST {{baseUrl}}/api/trainers
+Content-Type: application/json
+
+{
+  "fullName": "Duplicate Email Example",
+  "email": "{{duplicateEmail}}"
+}
+
+### Create a capacity-limited session
+POST {{baseUrl}}/api/sessions
+Content-Type: application/json
+
+{
+  "name": "Capacity Example",
+  "trainerId": "{{trainerId}}",
+  "startTime": "2030-01-04T10:00:00Z",
+  "durationMinutes": 60,
+  "capacity": 1
+}
+
+> {%
+client.global.set("limitedSessionId", response.body.id);
+%}
+
+### Enroll first member
+POST {{baseUrl}}/api/sessions/{{limitedSessionId}}/enrollments
+Content-Type: application/json
+
+{
+  "memberId": "{{memberOneId}}"
+}
+
+### Duplicate enrollment (409 Conflict)
+POST {{baseUrl}}/api/sessions/{{limitedSessionId}}/enrollments
+Content-Type: application/json
+
+{
+  "memberId": "{{memberOneId}}"
+}
+
+### Capacity exceeded (409 Conflict)
+POST {{baseUrl}}/api/sessions/{{limitedSessionId}}/enrollments
+Content-Type: application/json
+
+{
+  "memberId": "{{memberTwoId}}"
+}
+
+### Same-trainer overlap (409 Conflict)
+POST {{baseUrl}}/api/sessions
+Content-Type: application/json
+
+{
+  "name": "Overlapping Example",
+  "trainerId": "{{trainerId}}",
+  "startTime": "2030-01-04T10:30:00Z",
+  "durationMinutes": 60,
+  "capacity": 1
+}
+
+### Create separate session for cancellation scenario
+POST {{baseUrl}}/api/sessions
+Content-Type: application/json
+
+{
+  "name": "Cancellation Example",
+  "trainerId": "{{trainerId}}",
+  "startTime": "2030-01-05T10:00:00Z",
+  "durationMinutes": 60,
+  "capacity": 2
+}
+
+> {%
+client.global.set("cancelSessionId", response.body.id);
+%}
+
+### Enroll before cancellation
+POST {{baseUrl}}/api/sessions/{{cancelSessionId}}/enrollments
+Content-Type: application/json
+
+{
+  "memberId": "{{memberOneId}}"
+}
+
+### Cancel session; active enrollments become CANCELLED
+POST {{baseUrl}}/api/sessions/{{cancelSessionId}}/cancel
+
+### List cancelled enrollments
+GET {{baseUrl}}/api/sessions/{{cancelSessionId}}/enrollments
+
+### Enrollment on cancelled session (409 Conflict)
+POST {{baseUrl}}/api/sessions/{{cancelSessionId}}/enrollments
+Content-Type: application/json
+
+{
+  "memberId": "{{memberTwoId}}"
+}
+
+### Complete cancelled session (409 Conflict)
+POST {{baseUrl}}/api/sessions/{{cancelSessionId}}/complete
+
+### Create a session starting within the enrollment cutoff
+> {%
+client.global.set("nearStart", new Date(Date.now() + 119 * 60 * 1000).toISOString());
+%}
+POST {{baseUrl}}/api/sessions
+Content-Type: application/json
+
+{
+  "name": "Closed Enrollment Window",
+  "trainerId": "{{trainerId}}",
+  "startTime": "{{nearStart}}",
+  "durationMinutes": 60,
+  "capacity": 2
+}
+
+> {%
+client.global.set("nearSessionId", response.body.id);
+%}
+
+### Enroll inside the two-hour cutoff (409 Conflict)
+POST {{baseUrl}}/api/sessions/{{nearSessionId}}/enrollments
+Content-Type: application/json
+
+{
+  "memberId": "{{memberTwoId}}"
+}

@@ -1,0 +1,33 @@
+### Get session
+GET {{baseUrl}}/api/sessions/{{sessionId}}
+Accept: application/json
+
+### Filter sessions by trainer, date, and status
+GET {{baseUrl}}/api/sessions?trainerId={{trainerId}}&date={{sessionDate}}&status=SCHEDULED
+Accept: application/json
+
+### Enroll first member
+POST {{baseUrl}}/api/sessions/{{sessionId}}/enrollments
+Content-Type: application/json
+
+{
+  "memberId": "{{memberOneId}}"
+}
+
+### Enroll second member
+POST {{baseUrl}}/api/sessions/{{sessionId}}/enrollments
+Content-Type: application/json
+
+{
+  "memberId": "{{memberTwoId}}"
+}
+
+### List enrollments
+GET {{baseUrl}}/api/sessions/{{sessionId}}/enrollments
+Accept: application/json
+
+### Unenroll first member (hard delete)
+DELETE {{baseUrl}}/api/sessions/{{sessionId}}/enrollments/{{memberOneId}}
+
+### Complete session
+POST {{baseUrl}}/api/sessions/{{sessionId}}/complete

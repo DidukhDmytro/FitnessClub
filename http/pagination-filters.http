@@ -1,0 +1,19 @@
+### Trainers: default page and supported sort
+GET {{baseUrl}}/api/trainers?page=0&size=20&sort=fullName,asc
+Accept: application/json
+
+### Members: page and supported sort
+GET {{baseUrl}}/api/members?page=0&size=20&sort=email,asc
+Accept: application/json
+
+### Sessions filtered by trainer
+GET {{baseUrl}}/api/sessions?trainerId={{trainerId}}
+Accept: application/json
+
+### Sessions filtered by trainer, local date, and status
+GET {{baseUrl}}/api/sessions?trainerId={{trainerId}}&date={{sessionDate}}&status=COMPLETED
+Accept: application/json
+
+### Invalid sort property (400 Bad Request)
+GET {{baseUrl}}/api/trainers?sort=password,asc
+Accept: application/json
