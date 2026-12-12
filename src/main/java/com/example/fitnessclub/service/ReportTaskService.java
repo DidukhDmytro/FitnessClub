@@ -34,12 +34,13 @@ public class ReportTaskService {
     public ReportTask requestTrainerWorkload(LocalDate from, LocalDate to) {
         validatePeriod(from, to);
 
-        ReportTask task = new ReportTask();
-        task.setType(TRAINER_WORKLOAD_REPORT_TYPE);
-        task.setStatus(ReportStatus.PENDING);
-        task.setPeriodFrom(from);
-        task.setPeriodTo(to);
-        task.setCreatedAt(clock.instant());
+        ReportTask task = new ReportTask(
+                TRAINER_WORKLOAD_REPORT_TYPE,
+                ReportStatus.PENDING,
+                from,
+                to,
+                clock.instant()
+        );
 
         ReportTask savedTask = reportTaskRepository.save(task);
         eventPublisher.publishEvent(new ReportRequestedEvent(savedTask.getId()));

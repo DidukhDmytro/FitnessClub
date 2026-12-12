@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -156,8 +157,8 @@ class TrainerServiceTest {
     }
 
     private Trainer trainer(String email) {
-        Trainer trainer = new Trainer();
-        trainer.setId(TRAINER_ID);
+        Trainer trainer = new Trainer("Original", email, "Cardio");
+        ReflectionTestUtils.setField(trainer, "id", TRAINER_ID);
         trainer.setFullName("Original");
         trainer.setEmail(email);
         trainer.setSpecialization("Cardio");

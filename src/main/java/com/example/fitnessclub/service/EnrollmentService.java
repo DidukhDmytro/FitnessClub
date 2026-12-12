@@ -49,11 +49,12 @@ public class EnrollmentService {
             throw new BusinessRuleViolationException(ServiceMessages.SESSION_FULL);
         }
 
-        Enrollment enrollment = new Enrollment();
-        enrollment.setSession(session);
-        enrollment.setMember(member);
-        enrollment.setStatus(EnrollmentStatus.ACTIVE);
-        enrollment.setEnrolledAt(clock.instant());
+        Enrollment enrollment = new Enrollment(
+                session,
+                member,
+                EnrollmentStatus.ACTIVE,
+                clock.instant()
+        );
         return enrollmentRepository.save(enrollment);
     }
 

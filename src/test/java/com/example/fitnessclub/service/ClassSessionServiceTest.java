@@ -28,6 +28,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.invocation.InvocationOnMock;
@@ -479,8 +480,8 @@ class ClassSessionServiceTest {
     }
 
     private Trainer trainer() {
-        Trainer trainer = new Trainer();
-        trainer.setId(TRAINER_ID);
+        Trainer trainer = new Trainer("Trainer", "trainer@example.com", null);
+        ReflectionTestUtils.setField(trainer, "id", TRAINER_ID);
         trainer.setFullName("Trainer");
         trainer.setEmail("trainer@example.com");
         return trainer;
@@ -522,8 +523,8 @@ class ClassSessionServiceTest {
     }
 
     private Enrollment activeEnrollment(ClassSession session, UUID memberId, String name) {
-        Member member = new Member();
-        member.setId(memberId);
+        Member member = new Member("Member " + name, name + "@example.com", null);
+        ReflectionTestUtils.setField(member, "id", memberId);
         member.setFullName("Member " + name);
         member.setEmail(name + "@example.com");
         when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(Optional.of(session));
@@ -547,7 +548,7 @@ class ClassSessionServiceTest {
 
     private ClassSession assignIdToSavedSession(InvocationOnMock invocation) {
         ClassSession created = invocation.getArgument(0);
-        created.setId(SESSION_ID);
+        ReflectionTestUtils.setField(created, "id", SESSION_ID);
         return created;
     }
 

@@ -27,10 +27,7 @@ public class MemberService {
     public Member create(String fullName, String email, String phone) {
         requireUniqueEmail(email);
 
-        Member member = new Member();
-        member.setFullName(fullName);
-        member.setEmail(email);
-        member.setPhone(phone);
+        Member member = new Member(fullName, email, phone);
         return memberRepository.save(member);
     }
 

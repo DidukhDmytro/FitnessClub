@@ -27,6 +27,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -190,7 +191,7 @@ class EnrollmentServiceTest {
     @Test
     void unenrollsAtExactlyTwoHourBoundary() {
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(2)), 2);
-        Enrollment enrollment = new Enrollment();
+        Enrollment enrollment = new Enrollment(session, null, EnrollmentStatus.ACTIVE, NOW);
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(session));
         when(enrollmentRepository.findBySessionIdAndMemberId(SESSION_ID, MEMBER_ID))
                 .thenReturn(Optional.of(enrollment));
@@ -251,7 +252,9 @@ class EnrollmentServiceTest {
     @Test
     void listsEnrollmentsOnlyAfterSessionExists() {
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(3)), 2);
-        List<Enrollment> enrollments = List.of(new Enrollment());
+        List<Enrollment> enrollments = List.of(
+                new Enrollment(session, null, EnrollmentStatus.ACTIVE, NOW)
+        );
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(session));
         when(enrollmentRepository.findAllBySessionId(SESSION_ID)).thenReturn(enrollments);
 
@@ -284,8 +287,8 @@ class EnrollmentServiceTest {
     }
 
     private Member member() {
-        Member member = new Member();
-        member.setId(MEMBER_ID);
+        Member member = new Member("Member", "member@example.com", null);
+        ReflectionTestUtils.setField(member, "id", MEMBER_ID);
         member.setFullName("Member");
         member.setEmail("member@example.com");
         return member;

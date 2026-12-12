@@ -15,15 +15,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 @Entity
 @Table(name = "enrollments")
-@Getter
-@Setter
-@NoArgsConstructor
 public class Enrollment {
 
     @Id
@@ -44,4 +38,55 @@ public class Enrollment {
 
     @Column(name = "enrolled_at", nullable = false, columnDefinition = "TIMESTAMPTZ")
     private Instant enrolledAt;
+
+    protected Enrollment() {
+    }
+
+    public Enrollment(
+            ClassSession session,
+            Member member,
+            EnrollmentStatus status,
+            Instant enrolledAt
+    ) {
+        this.session = session;
+        this.member = member;
+        this.status = status;
+        this.enrolledAt = enrolledAt;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public ClassSession getSession() {
+        return session;
+    }
+
+    public void setSession(ClassSession session) {
+        this.session = session;
+    }
+
+    public Member getMember() {
+        return member;
+    }
+
+    public void setMember(Member member) {
+        this.member = member;
+    }
+
+    public EnrollmentStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(EnrollmentStatus status) {
+        this.status = status;
+    }
+
+    public Instant getEnrolledAt() {
+        return enrolledAt;
+    }
+
+    public void setEnrolledAt(Instant enrolledAt) {
+        this.enrolledAt = enrolledAt;
+    }
 }

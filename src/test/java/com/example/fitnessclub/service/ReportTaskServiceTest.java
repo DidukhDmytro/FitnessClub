@@ -23,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -268,7 +269,7 @@ class ReportTaskServiceTest {
 
     private ReportTask assignIdToSavedTask(InvocationOnMock invocation) {
         ReportTask task = invocation.getArgument(0);
-        task.setId(TASK_ID);
+        ReflectionTestUtils.setField(task, "id", TASK_ID);
         return task;
     }
 }

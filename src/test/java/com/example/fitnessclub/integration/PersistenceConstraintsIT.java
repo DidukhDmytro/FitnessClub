@@ -258,14 +258,15 @@ class PersistenceConstraintsIT {
             int capacity,
             SessionStatus status
     ) {
-        ClassSession session = new ClassSession();
-        session.setName("DB test");
-        session.setTrainer(trainer);
-        session.setStartTime(startTime);
-        session.setDurationMinutes(durationMinutes);
-        session.setEndTime(endTime);
-        session.setCapacity(capacity);
-        session.setStatus(status);
+        ClassSession session = new ClassSession(
+                "DB test",
+                trainer,
+                startTime,
+                durationMinutes,
+                endTime,
+                capacity,
+                status
+        );
         return classSessionRepository.saveAndFlush(session);
     }
 
@@ -274,11 +275,12 @@ class PersistenceConstraintsIT {
             Member member,
             EnrollmentStatus status
     ) {
-        Enrollment enrollment = new Enrollment();
-        enrollment.setSession(session);
-        enrollment.setMember(member);
-        enrollment.setStatus(status);
-        enrollment.setEnrolledAt(SESSION_START);
+        Enrollment enrollment = new Enrollment(
+                session,
+                member,
+                status,
+                SESSION_START
+        );
         enrollmentRepository.saveAndFlush(enrollment);
     }
 
@@ -300,7 +302,7 @@ class PersistenceConstraintsIT {
     }
 
     private Trainer trainerWithEmail(String email) {
-        Trainer trainer = new Trainer();
+        Trainer trainer = new Trainer("Test trainer", email, null);
         trainer.setFullName("Test trainer");
         trainer.setEmail(email);
         return trainer;
@@ -311,7 +313,7 @@ class PersistenceConstraintsIT {
     }
 
     private Member memberWithEmail(String email) {
-        Member member = new Member();
+        Member member = new Member("Test member", email, null);
         member.setFullName("Test member");
         member.setEmail(email);
         return member;

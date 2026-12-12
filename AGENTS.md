@@ -9,7 +9,8 @@ Apply these rules to every file generated or modified in this project.
 - All comments and Javadoc in English, concise, explaining business rules where needed.
 - No magic strings or numbers: error messages, titles, limits, and default values are `static final` constants (messages in `ApiMessages` / `DomainMessages` / `ServiceMessages` in the `exception` package).
 - Keep code minimal: no dead or unused declarations.
-- Use Lombok: `@RequiredArgsConstructor`, `@Slf4j`, `@Getter`, `@Setter`, `@NoArgsConstructor` (JPA entities). Do NOT use `@Data`, `@EqualsAndHashCode` or `@ToString` on JPA entities.
+- Use Lombok: `@RequiredArgsConstructor` and `@Slf4j`.
+- JPA entities must NOT use `@Getter`, `@Setter`, `@Data`, `@NoArgsConstructor` or any other Lombok accessor/constructor annotation. Write getters by hand. Add a setter only for a field that a service actually mutates. Entities have a `protected` no-argument constructor (like the previous lab) and no business logic or validation inside.
 
 ## Stack
 - Java 25, Maven, Spring Boot 4.1.2 (do not upgrade), PostgreSQL 18, Flyway, Lombok, JUnit 5, Mockito, AssertJ, Awaitility, Testcontainers. H2 is forbidden.

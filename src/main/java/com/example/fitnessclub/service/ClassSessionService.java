@@ -53,14 +53,15 @@ public class ClassSessionService {
         Instant endTime = calculateEndTime(startTime, durationMinutes);
         requireNoOverlap(trainerId, startTime, endTime, null);
 
-        ClassSession session = new ClassSession();
-        session.setName(name);
-        session.setTrainer(trainer);
-        session.setStartTime(startTime);
-        session.setDurationMinutes(durationMinutes);
-        session.setEndTime(endTime);
-        session.setCapacity(capacity);
-        session.setStatus(SessionStatus.SCHEDULED);
+        ClassSession session = new ClassSession(
+                name,
+                trainer,
+                startTime,
+                durationMinutes,
+                endTime,
+                capacity,
+                SessionStatus.SCHEDULED
+        );
         return classSessionRepository.save(session);
     }
 

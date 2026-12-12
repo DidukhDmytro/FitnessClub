@@ -2,12 +2,14 @@ package com.example.fitnessclub.service;
 
 import java.time.LocalDate;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 import com.example.fitnessclub.config.ReportProperties;
 import com.example.fitnessclub.domain.ReportTask;
 import com.example.fitnessclub.exception.ServiceMessages;
+import com.example.fitnessclub.domain.enumerate.ReportStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,9 +48,7 @@ class ReportWorkerTest {
 
     @Test
     void processesTaskAndStoresSerializedResultInOrder() throws Exception {
-        ReportTask task = new ReportTask();
-        task.setPeriodFrom(FROM);
-        task.setPeriodTo(TO);
+        ReportTask task = new ReportTask(null, ReportStatus.PENDING, FROM, TO, Instant.EPOCH);
         List<TrainerWorkloadRow> rows = List.of();
         when(reportTaskService.get(TASK_ID)).thenReturn(task);
         when(calculator.calculate(FROM, TO)).thenReturn(rows);
@@ -67,9 +67,7 @@ class ReportWorkerTest {
 
     @Test
     void marksTaskFailedWhenCalculationThrows() {
-        ReportTask task = new ReportTask();
-        task.setPeriodFrom(FROM);
-        task.setPeriodTo(TO);
+        ReportTask task = new ReportTask(null, ReportStatus.PENDING, FROM, TO, Instant.EPOCH);
         when(reportTaskService.get(TASK_ID)).thenReturn(task);
         when(calculator.calculate(FROM, TO)).thenThrow(new IllegalStateException("internal detail"));
 

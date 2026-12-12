@@ -27,10 +27,7 @@ public class TrainerService {
     public Trainer create(String fullName, String email, String specialization) {
         requireUniqueEmail(email);
 
-        Trainer trainer = new Trainer();
-        trainer.setFullName(fullName);
-        trainer.setEmail(email);
-        trainer.setSpecialization(specialization);
+        Trainer trainer = new Trainer(fullName, email, specialization);
         return trainerRepository.save(trainer);
     }
 
