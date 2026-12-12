@@ -47,36 +47,33 @@ public class ReportTaskService {
         return savedTask;
     }
 
-    public void markRunning(UUID id) {
+    public ReportTask markRunning(UUID id) {
         ReportTask task = requireTask(id);
         requireStatus(task, ReportStatus.PENDING, ReportStatus.RUNNING);
-        task.setStatus(ReportStatus.RUNNING);
-        task.setStartedAt(clock.instant());
+        ReportTask running = copyRunning(task);
+        return reportTaskRepository.save(running);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void markFailedBeforeStart(UUID id) {
+    public ReportTask markFailedBeforeStart(UUID id) {
         ReportTask task = requireTask(id);
         requireStatus(task, ReportStatus.PENDING, ReportStatus.FAILED);
-        task.setStatus(ReportStatus.FAILED);
-        task.setErrorMessage(ServiceMessages.REPORT_PROCESSING_FAILED);
-        task.setFinishedAt(clock.instant());
+        ReportTask failed = copyFailedBeforeStart(task);
+        return reportTaskRepository.save(failed);
     }
 
-    public void markDone(UUID id, String resultJson) {
+    public ReportTask markDone(UUID id, String resultJson) {
         ReportTask task = requireTask(id);
         requireStatus(task, ReportStatus.RUNNING, ReportStatus.DONE);
-        task.setStatus(ReportStatus.DONE);
-        task.setResultJson(resultJson);
-        task.setFinishedAt(clock.instant());
+        ReportTask done = copyDone(task, resultJson);
+        return reportTaskRepository.save(done);
     }
 
-    public void markFailed(UUID id, String message) {
+    public ReportTask markFailed(UUID id, String message) {
         ReportTask task = requireTask(id);
         requireStatus(task, ReportStatus.RUNNING, ReportStatus.FAILED);
-        task.setStatus(ReportStatus.FAILED);
-        task.setErrorMessage(message);
-        task.setFinishedAt(clock.instant());
+        ReportTask failed = copyFailed(task, message);
+        return reportTaskRepository.save(failed);
     }
 
     @Transactional(readOnly = true)
@@ -109,5 +106,69 @@ public class ReportTaskService {
     private ReportTask requireTask(UUID id) {
         return reportTaskRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(ReportTask.class, id));
+    }
+
+    private ReportTask copyRunning(ReportTask task) {
+        return new ReportTask(
+                task.getId(),
+                task.getType(),
+                ReportStatus.RUNNING,
+                task.getPeriodFrom(),
+                task.getPeriodTo(),
+                task.getCreatedAt(),
+                task.getResultJson(),
+                task.getErrorMessage(),
+                clock.instant(),
+                task.getFinishedAt(),
+                task.getVersion()
+        );
+    }
+
+    private ReportTask copyDone(ReportTask task, String resultJson) {
+        return new ReportTask(
+                task.getId(),
+                task.getType(),
+                ReportStatus.DONE,
+                task.getPeriodFrom(),
+                task.getPeriodTo(),
+                task.getCreatedAt(),
+                resultJson,
+                task.getErrorMessage(),
+                task.getStartedAt(),
+                clock.instant(),
+                task.getVersion()
+        );
+    }
+
+    private ReportTask copyFailed(ReportTask task, String message) {
+        return new ReportTask(
+                task.getId(),
+                task.getType(),
+                ReportStatus.FAILED,
+                task.getPeriodFrom(),
+                task.getPeriodTo(),
+                task.getCreatedAt(),
+                task.getResultJson(),
+                message,
+                task.getStartedAt(),
+                clock.instant(),
+                task.getVersion()
+        );
+    }
+
+    private ReportTask copyFailedBeforeStart(ReportTask task) {
+        return new ReportTask(
+                task.getId(),
+                task.getType(),
+                ReportStatus.FAILED,
+                task.getPeriodFrom(),
+                task.getPeriodTo(),
+                task.getCreatedAt(),
+                task.getResultJson(),
+                ServiceMessages.REPORT_PROCESSING_FAILED,
+                task.getStartedAt(),
+                clock.instant(),
+                task.getVersion()
+        );
     }
 }

@@ -9,8 +9,8 @@ Apply these rules to every file generated or modified in this project.
 - All comments and Javadoc in English, concise, explaining business rules where needed.
 - No magic strings or numbers: error messages, titles, limits, and default values are `static final` constants (messages in `ApiMessages` / `DomainMessages` / `ServiceMessages` in the `exception` package).
 - Keep code minimal: no dead or unused declarations.
-- Use Lombok: `@RequiredArgsConstructor` and `@Slf4j`.
-- JPA entities must NOT use `@Getter`, `@Setter`, `@Data`, `@NoArgsConstructor` or any other Lombok accessor/constructor annotation. Write getters by hand. Add a setter only for a field that a service actually mutates. Entities have a `protected` no-argument constructor (like the previous lab) and no business logic or validation inside.
+- Use Lombok only for `@RequiredArgsConstructor`, `@Slf4j` and `@UtilityClass` (constant/helper classes).
+- JPA entities contain data only. They have: JPA annotations, private fields, a `protected` no-argument constructor, public constructors that only assign fields (no validation, no logic), and hand-written getters. Entities must have NO setters of any kind and no mutator-like methods (no setX, withX, markX, updateX, changeX, cancel, complete, etc.). Never use Lombok on entities (`@Getter`, `@Setter`, `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@Builder` are forbidden).
 
 ## Stack
 - Java 25, Maven, Spring Boot 4.1.2 (do not upgrade), PostgreSQL 18, Flyway, Lombok, JUnit 5, Mockito, AssertJ, Awaitility, Testcontainers. H2 is forbidden.
@@ -19,8 +19,9 @@ Apply these rules to every file generated or modified in this project.
 
 ## Architecture: ANEMIC domain model
 - Layers: domain -> repository -> service -> web. Controllers use only services, record DTOs and mappers; never repositories or JPA entities.
-- JPA entities (domain) contain ONLY data: fields, JPA mapping, Lombok accessors. No business methods, no validation logic, no state transitions inside entities.
+- JPA entities (domain) contain ONLY data: fields and JPA mapping. No Lombok accessors or constructors, business methods, validation logic, or state transitions inside entities.
 - ALL business rules, invariants and state transitions live in services (`@Service`, `@Transactional`, Clock injected for time).
+- State is changed only inside service action methods by building a new instance of the entity with the same id and version through the full constructor and persisting it with repository.save(...) (merge). Always continue with the instance returned by save(). Optimistic locking is preserved because the copy carries the loaded version.
 - Status is changed only inside dedicated action methods of services (e.g. `complete`, `cancel`). Never call `setStatus` from controllers, mappers, tests of other layers or any generic update method.
 - DTOs are records. Mapping entity<->DTO only in `@Component` mappers.
 - Two validation levels: Bean Validation on request DTOs + business checks in services.
@@ -34,6 +35,7 @@ Apply these rules to every file generated or modified in this project.
 - Integration tests: `*IT` in package `integration`, PostgreSQL via Testcontainers with `@ServiceConnection`, same Flyway migrations (Failsafe, profile `integration`).
 - E2E tests: `*E2EIT` in package `e2e`, `@SpringBootTest(webEnvironment = RANDOM_PORT)` + `RestTestClient`, only through HTTP, no injected beans/repositories, no `@Transactional`.
 - Tests must be independent of execution order (unique data per test, cleanup script for integration tests).
+- Tests create entities through constructors (including the full constructor with id and version); do not use reflection to set fields.
 - Run `mvn -q clean verify` after each task and fix everything before finishing.
 
 ## Process

@@ -72,6 +72,32 @@ public class ReportTask {
         this.createdAt = createdAt;
     }
 
+    public ReportTask(
+            UUID id,
+            String type,
+            ReportStatus status,
+            LocalDate periodFrom,
+            LocalDate periodTo,
+            Instant createdAt,
+            String resultJson,
+            String errorMessage,
+            Instant startedAt,
+            Instant finishedAt,
+            long version
+    ) {
+        this.id = id;
+        this.type = type;
+        this.status = status;
+        this.periodFrom = periodFrom;
+        this.periodTo = periodTo;
+        this.createdAt = createdAt;
+        this.resultJson = resultJson;
+        this.errorMessage = errorMessage;
+        this.startedAt = startedAt;
+        this.finishedAt = finishedAt;
+        this.version = version;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -80,72 +106,36 @@ public class ReportTask {
         return type;
     }
 
-    public void setType(String type) {
-        this.type = type;
-    }
-
     public ReportStatus getStatus() {
         return status;
-    }
-
-    public void setStatus(ReportStatus status) {
-        this.status = status;
     }
 
     public LocalDate getPeriodFrom() {
         return periodFrom;
     }
 
-    public void setPeriodFrom(LocalDate periodFrom) {
-        this.periodFrom = periodFrom;
-    }
-
     public LocalDate getPeriodTo() {
         return periodTo;
-    }
-
-    public void setPeriodTo(LocalDate periodTo) {
-        this.periodTo = periodTo;
     }
 
     public String getResultJson() {
         return resultJson;
     }
 
-    public void setResultJson(String resultJson) {
-        this.resultJson = resultJson;
-    }
-
     public String getErrorMessage() {
         return errorMessage;
-    }
-
-    public void setErrorMessage(String errorMessage) {
-        this.errorMessage = errorMessage;
     }
 
     public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
-
     public Instant getStartedAt() {
         return startedAt;
     }
 
-    public void setStartedAt(Instant startedAt) {
-        this.startedAt = startedAt;
-    }
-
     public Instant getFinishedAt() {
         return finishedAt;
-    }
-
-    public void setFinishedAt(Instant finishedAt) {
-        this.finishedAt = finishedAt;
     }
 
     public long getVersion() {

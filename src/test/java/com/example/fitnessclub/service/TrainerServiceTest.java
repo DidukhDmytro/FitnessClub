@@ -9,12 +9,12 @@ import com.example.fitnessclub.exception.EntityAlreadyExistsException;
 import com.example.fitnessclub.exception.EntityNotFoundException;
 import com.example.fitnessclub.repository.ClassSessionRepository;
 import com.example.fitnessclub.repository.TrainerRepository;
+import com.example.fitnessclub.testsupport.MockitoSaveHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,7 +46,7 @@ class TrainerServiceTest {
     @Test
     void createsTrainerWhenEmailIsUnique() {
         when(trainerRepository.existsByEmail(EMAIL)).thenReturn(false);
-        when(trainerRepository.save(any(Trainer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(trainerRepository.save(any(Trainer.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
         Trainer result = trainerService.create("Trainer One", EMAIL, "Strength");
 
@@ -74,13 +74,17 @@ class TrainerServiceTest {
     void updatesTrainerWithoutUniquenessQueryWhenEmailIsUnchanged() {
         Trainer existing = trainer(EMAIL);
         when(trainerRepository.findById(TRAINER_ID)).thenReturn(Optional.of(existing));
+        when(trainerRepository.save(any(Trainer.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
         Trainer result = trainerService.update(TRAINER_ID, "Updated", EMAIL, "Yoga");
 
-        assertThat(result).isSameAs(existing);
-        assertThat(existing.getFullName()).isEqualTo("Updated");
-        assertThat(existing.getSpecialization()).isEqualTo("Yoga");
+        assertThat(result).isNotSameAs(existing);
+        assertThat(result.getFullName()).isEqualTo("Updated");
+        assertThat(result.getSpecialization()).isEqualTo("Yoga");
+        assertThat(result.getId()).isEqualTo(TRAINER_ID);
+        assertThat(result.getVersion()).isEqualTo(existing.getVersion());
         verify(trainerRepository).findById(TRAINER_ID);
+        verify(trainerRepository).save(any(Trainer.class));
         verifyNoMoreInteractions(trainerRepository, classSessionRepository);
     }
 
@@ -89,14 +93,15 @@ class TrainerServiceTest {
         Trainer existing = trainer(EMAIL);
         when(trainerRepository.findById(TRAINER_ID)).thenReturn(Optional.of(existing));
         when(trainerRepository.existsByEmail(OTHER_EMAIL)).thenReturn(false);
+        when(trainerRepository.save(any(Trainer.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
-        trainerService.update(TRAINER_ID, "Updated", OTHER_EMAIL, null);
+        Trainer result = trainerService.update(TRAINER_ID, "Updated", OTHER_EMAIL, null);
 
-        assertThat(existing.getEmail()).isEqualTo(OTHER_EMAIL);
-        assertThat(existing.getSpecialization()).isNull();
+        assertThat(result.getEmail()).isEqualTo(OTHER_EMAIL);
+        assertThat(result.getSpecialization()).isNull();
         verify(trainerRepository).findById(TRAINER_ID);
         verify(trainerRepository).existsByEmail(OTHER_EMAIL);
-        verify(trainerRepository, never()).save(any(Trainer.class));
+        verify(trainerRepository).save(any(Trainer.class));
         verifyNoMoreInteractions(trainerRepository, classSessionRepository);
     }
 
@@ -157,11 +162,6 @@ class TrainerServiceTest {
     }
 
     private Trainer trainer(String email) {
-        Trainer trainer = new Trainer("Original", email, "Cardio");
-        ReflectionTestUtils.setField(trainer, "id", TRAINER_ID);
-        trainer.setFullName("Original");
-        trainer.setEmail(email);
-        trainer.setSpecialization("Cardio");
-        return trainer;
+        return new Trainer(TRAINER_ID, "Original", email, "Cardio", 3L);
     }
 }

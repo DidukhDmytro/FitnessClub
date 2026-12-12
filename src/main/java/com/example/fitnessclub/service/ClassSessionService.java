@@ -5,6 +5,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import com.example.fitnessclub.domain.ClassSession;
@@ -86,13 +88,16 @@ public class ClassSessionService {
         Instant endTime = calculateEndTime(startTime, durationMinutes);
         requireNoOverlap(trainerId, startTime, endTime, id);
 
-        session.setName(name);
-        session.setTrainer(trainer);
-        session.setStartTime(startTime);
-        session.setDurationMinutes(durationMinutes);
-        session.setEndTime(endTime);
-        session.setCapacity(capacity);
-        return session;
+        ClassSession updated = copyWithChanges(
+                session,
+                name,
+                trainer,
+                startTime,
+                durationMinutes,
+                endTime,
+                capacity
+        );
+        return classSessionRepository.save(updated);
     }
 
     @Transactional(readOnly = true)
@@ -130,21 +135,67 @@ public class ClassSessionService {
     public ClassSession complete(UUID id) {
         ClassSession session = requireSession(id);
         SessionServiceRules.requireScheduled(session);
-        session.setStatus(SessionStatus.COMPLETED);
-        return session;
+        ClassSession completed = copyWithStatus(session, SessionStatus.COMPLETED);
+        return classSessionRepository.save(completed);
     }
 
     public ClassSession cancel(UUID id) {
         ClassSession session = requireSession(id);
         SessionServiceRules.requireScheduled(session);
 
-        session.setStatus(SessionStatus.CANCELLED);
+        ClassSession cancelled = copyWithStatus(session, SessionStatus.CANCELLED);
+        ClassSession saved = classSessionRepository.save(cancelled);
+        List<Enrollment> cancelledEnrollments = new ArrayList<>();
         for (Enrollment enrollment : enrollmentRepository.findAllBySessionId(id)) {
             if (enrollment.getStatus() == EnrollmentStatus.ACTIVE) {
-                enrollment.setStatus(EnrollmentStatus.CANCELLED);
+                Enrollment cancelledEnrollment = new Enrollment(
+                        enrollment.getId(),
+                        enrollment.getSession(),
+                        enrollment.getMember(),
+                        EnrollmentStatus.CANCELLED,
+                        enrollment.getEnrolledAt()
+                );
+                cancelledEnrollments.add(cancelledEnrollment);
             }
         }
-        return session;
+        enrollmentRepository.saveAll(cancelledEnrollments);
+        return saved;
+    }
+
+    private ClassSession copyWithStatus(ClassSession session, SessionStatus status) {
+        return new ClassSession(
+                session.getId(),
+                session.getName(),
+                session.getTrainer(),
+                session.getStartTime(),
+                session.getDurationMinutes(),
+                session.getEndTime(),
+                session.getCapacity(),
+                status,
+                session.getVersion()
+        );
+    }
+
+    private ClassSession copyWithChanges(
+            ClassSession session,
+            String name,
+            Trainer trainer,
+            Instant startTime,
+            int durationMinutes,
+            Instant endTime,
+            int capacity
+    ) {
+        return new ClassSession(
+                session.getId(),
+                name,
+                trainer,
+                startTime,
+                durationMinutes,
+                endTime,
+                capacity,
+                session.getStatus(),
+                session.getVersion()
+        );
     }
 
     private void validateSessionFields(int durationMinutes, int capacity) {

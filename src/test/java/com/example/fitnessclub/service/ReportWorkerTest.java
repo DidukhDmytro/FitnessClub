@@ -48,7 +48,10 @@ class ReportWorkerTest {
 
     @Test
     void processesTaskAndStoresSerializedResultInOrder() throws Exception {
-        ReportTask task = new ReportTask(null, ReportStatus.PENDING, FROM, TO, Instant.EPOCH);
+        ReportTask task = new ReportTask(
+                TASK_ID, "TRAINER_WORKLOAD", ReportStatus.PENDING, FROM, TO,
+                Instant.EPOCH, null, null, null, null, 0L
+        );
         List<TrainerWorkloadRow> rows = List.of();
         when(reportTaskService.get(TASK_ID)).thenReturn(task);
         when(calculator.calculate(FROM, TO)).thenReturn(rows);
@@ -67,7 +70,10 @@ class ReportWorkerTest {
 
     @Test
     void marksTaskFailedWhenCalculationThrows() {
-        ReportTask task = new ReportTask(null, ReportStatus.PENDING, FROM, TO, Instant.EPOCH);
+        ReportTask task = new ReportTask(
+                TASK_ID, "TRAINER_WORKLOAD", ReportStatus.PENDING, FROM, TO,
+                Instant.EPOCH, null, null, null, null, 0L
+        );
         when(reportTaskService.get(TASK_ID)).thenReturn(task);
         when(calculator.calculate(FROM, TO)).thenThrow(new IllegalStateException("internal detail"));
 

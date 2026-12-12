@@ -22,21 +22,22 @@ import com.example.fitnessclub.repository.ClassSessionRepository;
 import com.example.fitnessclub.repository.EnrollmentRepository;
 import com.example.fitnessclub.repository.MemberRepository;
 import com.example.fitnessclub.repository.TrainerRepository;
+import com.example.fitnessclub.testsupport.MockitoSaveHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.mockito.InOrder;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
-import org.mockito.invocation.InvocationOnMock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -94,7 +95,7 @@ class ClassSessionServiceTest {
                 ))
                 .thenReturn(false);
         when(classSessionRepository.save(any(ClassSession.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+                .thenAnswer(MockitoSaveHelper.returnsArgument());
 
         ClassSession result = classSessionService.create(
                 "Morning class",
@@ -136,7 +137,7 @@ class ClassSessionServiceTest {
                 ))
                 .thenReturn(false);
         when(classSessionRepository.save(any(ClassSession.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+                .thenAnswer(MockitoSaveHelper.returnsArgument());
 
         classSessionService.create("New class", TRAINER_ID, startTime, VALID_DURATION_MINUTES, VALID_CAPACITY);
 
@@ -267,7 +268,7 @@ class ClassSessionServiceTest {
                 ))
                 .thenReturn(false);
         when(classSessionRepository.save(any(ClassSession.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+                .thenAnswer(MockitoSaveHelper.returnsArgument());
 
         ClassSession result = classSessionService.create("Boundary class", TRAINER_ID, startTime, durationMinutes, 1);
 
@@ -313,6 +314,8 @@ class ClassSessionServiceTest {
                         newStart
                 ))
                 .thenReturn(false);
+        when(classSessionRepository.save(any(ClassSession.class)))
+                .thenAnswer(MockitoSaveHelper.returnsArgument());
 
         ClassSession result = classSessionService.update(
                 SESSION_ID,
@@ -328,6 +331,9 @@ class ClassSessionServiceTest {
         assertThat(result.getStartTime()).isEqualTo(newStart);
         assertThat(result.getEndTime()).isEqualTo(newEnd);
         assertThat(result.getStatus()).isEqualTo(SessionStatus.SCHEDULED);
+        assertThat(result).isNotSameAs(existing);
+        assertThat(result.getId()).isEqualTo(SESSION_ID);
+        assertThat(result.getVersion()).isEqualTo(existing.getVersion());
         verify(classSessionRepository)
                 .existsByTrainerIdAndStatusNotAndIdNotAndStartTimeLessThanAndEndTimeGreaterThan(
                         TRAINER_ID,
@@ -336,6 +342,7 @@ class ClassSessionServiceTest {
                         newEnd,
                         newStart
                 );
+        verify(classSessionRepository).save(any(ClassSession.class));
         verifyNoMoreInteractions(classSessionRepository, trainerRepository, enrollmentRepository);
     }
 
@@ -398,7 +405,10 @@ class ClassSessionServiceTest {
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(existing));
 
         if (status == SessionStatus.SCHEDULED) {
+            when(classSessionRepository.save(any(ClassSession.class)))
+                    .thenAnswer(MockitoSaveHelper.returnsArgument());
             assertThat(classSessionService.complete(SESSION_ID).getStatus()).isEqualTo(SessionStatus.COMPLETED);
+            verify(classSessionRepository).save(any(ClassSession.class));
         } else {
             assertThatThrownBy(() -> classSessionService.complete(SESSION_ID))
                     .isInstanceOf(InvalidStateTransitionException.class);
@@ -419,8 +429,12 @@ class ClassSessionServiceTest {
         }
 
         if (status == SessionStatus.SCHEDULED) {
+            when(classSessionRepository.save(any(ClassSession.class)))
+                    .thenAnswer(MockitoSaveHelper.returnsArgument());
             assertThat(classSessionService.cancel(SESSION_ID).getStatus()).isEqualTo(SessionStatus.CANCELLED);
             verify(enrollmentRepository).findAllBySessionId(SESSION_ID);
+            verify(enrollmentRepository).saveAll(anyList());
+            verify(classSessionRepository).save(any(ClassSession.class));
         } else {
             assertThatThrownBy(() -> classSessionService.cancel(SESSION_ID))
                     .isInstanceOf(InvalidStateTransitionException.class);
@@ -439,14 +453,26 @@ class ClassSessionServiceTest {
         reset(classSessionRepository, trainerRepository, enrollmentRepository, memberRepository);
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(existing));
         when(enrollmentRepository.findAllBySessionId(SESSION_ID)).thenReturn(List.of(activeOne, activeTwo));
+        when(classSessionRepository.save(any(ClassSession.class)))
+                .thenAnswer(MockitoSaveHelper.returnsArgument());
+        when(enrollmentRepository.saveAll(anyList())).thenAnswer(MockitoSaveHelper.returnsArgument());
 
-        classSessionService.cancel(SESSION_ID);
+        ClassSession cancelled = classSessionService.cancel(SESSION_ID);
 
-        assertThat(existing.getStatus()).isEqualTo(SessionStatus.CANCELLED);
-        assertThat(activeOne.getStatus()).isEqualTo(EnrollmentStatus.CANCELLED);
-        assertThat(activeTwo.getStatus()).isEqualTo(EnrollmentStatus.CANCELLED);
+        assertThat(cancelled.getStatus()).isEqualTo(SessionStatus.CANCELLED);
+        assertThat(existing.getStatus()).isEqualTo(SessionStatus.SCHEDULED);
+        assertThat(activeOne.getStatus()).isEqualTo(EnrollmentStatus.ACTIVE);
+        assertThat(activeTwo.getStatus()).isEqualTo(EnrollmentStatus.ACTIVE);
+        ArgumentCaptor<List<Enrollment>> captor = ArgumentCaptor.forClass(List.class);
         verify(classSessionRepository).findById(SESSION_ID);
+        verify(classSessionRepository).save(any(ClassSession.class));
         verify(enrollmentRepository).findAllBySessionId(SESSION_ID);
+        verify(enrollmentRepository).saveAll(captor.capture());
+        assertThat(captor.getValue())
+                .hasSize(2)
+                .allMatch(enrollment -> enrollment.getStatus() == EnrollmentStatus.CANCELLED)
+                .noneMatch(enrollment -> enrollment == activeOne)
+                .noneMatch(enrollment -> enrollment == activeTwo);
         verifyNoMoreInteractions(classSessionRepository, trainerRepository, enrollmentRepository, memberRepository);
     }
 
@@ -480,11 +506,7 @@ class ClassSessionServiceTest {
     }
 
     private Trainer trainer() {
-        Trainer trainer = new Trainer("Trainer", "trainer@example.com", null);
-        ReflectionTestUtils.setField(trainer, "id", TRAINER_ID);
-        trainer.setFullName("Trainer");
-        trainer.setEmail("trainer@example.com");
-        return trainer;
+        return new Trainer(TRAINER_ID, "Trainer", "trainer@example.com", null, 0L);
     }
 
     private ClassSession session(SessionStatus status) {
@@ -511,10 +533,10 @@ class ClassSessionServiceTest {
 
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(session));
         if (status == SessionStatus.COMPLETED) {
-            classSessionService.complete(SESSION_ID);
+            session = classSessionService.complete(SESSION_ID);
         } else if (status == SessionStatus.CANCELLED) {
             when(enrollmentRepository.findAllBySessionId(SESSION_ID)).thenReturn(List.of());
-            classSessionService.cancel(SESSION_ID);
+            session = classSessionService.cancel(SESSION_ID);
         }
 
         reset(classSessionRepository, trainerRepository, enrollmentRepository, memberRepository);
@@ -523,16 +545,19 @@ class ClassSessionServiceTest {
     }
 
     private Enrollment activeEnrollment(ClassSession session, UUID memberId, String name) {
-        Member member = new Member("Member " + name, name + "@example.com", null);
-        ReflectionTestUtils.setField(member, "id", memberId);
-        member.setFullName("Member " + name);
-        member.setEmail(name + "@example.com");
+        Member member = new Member(
+                memberId,
+                "Member " + name,
+                name + "@example.com",
+                null,
+                0L
+        );
         when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(Optional.of(session));
         when(memberRepository.findById(memberId)).thenReturn(Optional.of(member));
         when(enrollmentRepository.existsBySessionIdAndMemberId(SESSION_ID, memberId)).thenReturn(false);
         when(enrollmentRepository.countBySessionIdAndStatus(SESSION_ID, EnrollmentStatus.ACTIVE)).thenReturn(0L, 1L);
         when(enrollmentRepository.save(any(Enrollment.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+                .thenAnswer(MockitoSaveHelper.returnsArgument());
         return new EnrollmentService(
                 classSessionRepository,
                 enrollmentRepository,
@@ -543,13 +568,20 @@ class ClassSessionServiceTest {
 
     private void assignIdOnSave() {
         when(classSessionRepository.save(any(ClassSession.class)))
-                .thenAnswer(this::assignIdToSavedSession);
-    }
-
-    private ClassSession assignIdToSavedSession(InvocationOnMock invocation) {
-        ClassSession created = invocation.getArgument(0);
-        ReflectionTestUtils.setField(created, "id", SESSION_ID);
-        return created;
+                .thenAnswer(invocation -> {
+                    ClassSession created = invocation.getArgument(0);
+                    return new ClassSession(
+                            SESSION_ID,
+                            created.getName(),
+                            created.getTrainer(),
+                            created.getStartTime(),
+                            created.getDurationMinutes(),
+                            created.getEndTime(),
+                            created.getCapacity(),
+                            created.getStatus(),
+                            created.getVersion()
+                    );
+                });
     }
 
 }

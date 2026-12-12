@@ -39,6 +39,14 @@ public class Member {
         this.phone = phone;
     }
 
+    public Member(UUID id, String fullName, String email, String phone, long version) {
+        this.id = id;
+        this.fullName = fullName;
+        this.email = email;
+        this.phone = phone;
+        this.version = version;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -47,24 +55,12 @@ public class Member {
         return fullName;
     }
 
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
-    }
-
     public String getEmail() {
         return email;
     }
 
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
     public String getPhone() {
         return phone;
-    }
-
-    public void setPhone(String phone) {
-        this.phone = phone;
     }
 
     public long getVersion() {

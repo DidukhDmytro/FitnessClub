@@ -44,11 +44,31 @@ class ClassSessionOptimisticLockIT extends IntegrationTest {
         ClassSession staleRead = classSessionRepository.findById(created.getId()).orElseThrow();
         long originalVersion = firstRead.getVersion();
 
-        firstRead.setName("Winning update");
-        classSessionRepository.saveAndFlush(firstRead);
-        staleRead.setName("Stale update");
+        ClassSession winningUpdate = new ClassSession(
+                firstRead.getId(),
+                "Winning update",
+                firstRead.getTrainer(),
+                firstRead.getStartTime(),
+                firstRead.getDurationMinutes(),
+                firstRead.getEndTime(),
+                firstRead.getCapacity(),
+                firstRead.getStatus(),
+                firstRead.getVersion()
+        );
+        classSessionRepository.saveAndFlush(winningUpdate);
+        ClassSession staleUpdate = new ClassSession(
+                staleRead.getId(),
+                "Stale update",
+                staleRead.getTrainer(),
+                staleRead.getStartTime(),
+                staleRead.getDurationMinutes(),
+                staleRead.getEndTime(),
+                staleRead.getCapacity(),
+                staleRead.getStatus(),
+                staleRead.getVersion()
+        );
 
-        assertThatThrownBy(() -> classSessionRepository.saveAndFlush(staleRead))
+        assertThatThrownBy(() -> classSessionRepository.saveAndFlush(staleUpdate))
                 .isInstanceOf(OptimisticLockingFailureException.class);
 
         ClassSession persisted = classSessionRepository.findById(created.getId()).orElseThrow();

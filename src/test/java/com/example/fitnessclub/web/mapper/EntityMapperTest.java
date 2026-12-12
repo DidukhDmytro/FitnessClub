@@ -18,7 +18,6 @@ import com.example.fitnessclub.web.dto.TrainerResponseDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -35,12 +34,13 @@ class EntityMapperTest {
 
     @Test
     void mapsTrainerAndPageMetadata() {
-        Trainer trainer = new Trainer("Trainer", "trainer@example.com", "Strength");
-        ReflectionTestUtils.setField(trainer, "id", TRAINER_ID);
-        trainer.setFullName("Trainer");
-        trainer.setEmail("trainer@example.com");
-        trainer.setSpecialization("Strength");
-        ReflectionTestUtils.setField(trainer, "version", 4L);
+        Trainer trainer = new Trainer(
+                TRAINER_ID,
+                "Trainer",
+                "trainer@example.com",
+                "Strength",
+                4L
+        );
         TrainerMapper mapper = new TrainerMapper();
 
         assertThat(mapper.toResponse(trainer)).isEqualTo(
@@ -59,12 +59,13 @@ class EntityMapperTest {
 
     @Test
     void mapsMemberAndPageResponse() {
-        Member member = new Member("Member", "member@example.com", "555-0100");
-        ReflectionTestUtils.setField(member, "id", MEMBER_ID);
-        member.setFullName("Member");
-        member.setEmail("member@example.com");
-        member.setPhone("555-0100");
-        ReflectionTestUtils.setField(member, "version", 2L);
+        Member member = new Member(
+                MEMBER_ID,
+                "Member",
+                "member@example.com",
+                "555-0100",
+                2L
+        );
         MemberMapper mapper = new MemberMapper();
 
         assertThat(mapper.toResponse(member)).isEqualTo(

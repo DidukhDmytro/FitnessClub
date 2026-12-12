@@ -9,12 +9,12 @@ import com.example.fitnessclub.exception.EntityAlreadyExistsException;
 import com.example.fitnessclub.exception.EntityNotFoundException;
 import com.example.fitnessclub.repository.EnrollmentRepository;
 import com.example.fitnessclub.repository.MemberRepository;
+import com.example.fitnessclub.testsupport.MockitoSaveHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,7 +46,7 @@ class MemberServiceTest {
     @Test
     void createsMemberWhenEmailIsUnique() {
         when(memberRepository.existsByEmail(EMAIL)).thenReturn(false);
-        when(memberRepository.save(any(Member.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(memberRepository.save(any(Member.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
         Member result = memberService.create("Member One", EMAIL, "+123456789");
 
@@ -74,13 +74,17 @@ class MemberServiceTest {
     void updatesMemberWithoutEmailQueryWhenEmailIsUnchanged() {
         Member existing = member(EMAIL);
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(existing));
+        when(memberRepository.save(any(Member.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
         Member result = memberService.update(MEMBER_ID, "Updated", EMAIL, "555-0100");
 
-        assertThat(result).isSameAs(existing);
-        assertThat(existing.getFullName()).isEqualTo("Updated");
-        assertThat(existing.getPhone()).isEqualTo("555-0100");
+        assertThat(result).isNotSameAs(existing);
+        assertThat(result.getFullName()).isEqualTo("Updated");
+        assertThat(result.getPhone()).isEqualTo("555-0100");
+        assertThat(result.getId()).isEqualTo(MEMBER_ID);
+        assertThat(result.getVersion()).isEqualTo(existing.getVersion());
         verify(memberRepository).findById(MEMBER_ID);
+        verify(memberRepository).save(any(Member.class));
         verifyNoMoreInteractions(memberRepository, enrollmentRepository);
     }
 
@@ -89,14 +93,15 @@ class MemberServiceTest {
         Member existing = member(EMAIL);
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(existing));
         when(memberRepository.existsByEmail(OTHER_EMAIL)).thenReturn(false);
+        when(memberRepository.save(any(Member.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
-        memberService.update(MEMBER_ID, "Updated", OTHER_EMAIL, null);
+        Member result = memberService.update(MEMBER_ID, "Updated", OTHER_EMAIL, null);
 
-        assertThat(existing.getEmail()).isEqualTo(OTHER_EMAIL);
-        assertThat(existing.getPhone()).isNull();
+        assertThat(result.getEmail()).isEqualTo(OTHER_EMAIL);
+        assertThat(result.getPhone()).isNull();
         verify(memberRepository).findById(MEMBER_ID);
         verify(memberRepository).existsByEmail(OTHER_EMAIL);
-        verify(memberRepository, never()).save(any(Member.class));
+        verify(memberRepository).save(any(Member.class));
         verifyNoMoreInteractions(memberRepository, enrollmentRepository);
     }
 
@@ -157,11 +162,6 @@ class MemberServiceTest {
     }
 
     private Member member(String email) {
-        Member member = new Member("Original", email, "555-0000");
-        ReflectionTestUtils.setField(member, "id", MEMBER_ID);
-        member.setFullName("Original");
-        member.setEmail(email);
-        member.setPhone("555-0000");
-        return member;
+        return new Member(MEMBER_ID, "Original", email, "555-0000", 3L);
     }
 }

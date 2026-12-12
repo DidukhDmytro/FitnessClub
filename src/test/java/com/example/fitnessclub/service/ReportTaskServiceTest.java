@@ -14,16 +14,15 @@ import com.example.fitnessclub.exception.InvalidArgumentException;
 import com.example.fitnessclub.exception.InvalidStateTransitionException;
 import com.example.fitnessclub.exception.ServiceMessages;
 import com.example.fitnessclub.repository.ReportTaskRepository;
+import com.example.fitnessclub.testsupport.MockitoSaveHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
-import org.mockito.invocation.InvocationOnMock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -122,11 +121,15 @@ class ReportTaskServiceTest {
     void marksPendingTaskRunningWithFixedClock() {
         ReportTask task = task(ReportStatus.PENDING);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(reportTaskRepository.save(any(ReportTask.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
         reportTaskService.markRunning(TASK_ID);
 
-        assertThat(task.getStatus()).isEqualTo(ReportStatus.RUNNING);
-        assertThat(task.getStartedAt()).isEqualTo(NOW);
+        org.mockito.ArgumentCaptor<ReportTask> captor = org.mockito.ArgumentCaptor.forClass(ReportTask.class);
+        verify(reportTaskRepository).save(captor.capture());
+        assertThat(captor.getValue().getStatus()).isEqualTo(ReportStatus.RUNNING);
+        assertThat(captor.getValue().getStartedAt()).isEqualTo(NOW);
+        assertThat(task.getStatus()).isEqualTo(ReportStatus.PENDING);
         verify(reportTaskRepository).findById(TASK_ID);
         verifyNoMoreInteractions(reportTaskRepository, eventPublisher);
     }
@@ -148,12 +151,16 @@ class ReportTaskServiceTest {
     void marksRunningTaskDoneWithResultAndFinishTime() {
         ReportTask task = task(ReportStatus.RUNNING);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(reportTaskRepository.save(any(ReportTask.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
         reportTaskService.markDone(TASK_ID, "[{\"sessionsTotal\":1}]");
 
-        assertThat(task.getStatus()).isEqualTo(ReportStatus.DONE);
-        assertThat(task.getResultJson()).isEqualTo("[{\"sessionsTotal\":1}]");
-        assertThat(task.getFinishedAt()).isEqualTo(NOW);
+        org.mockito.ArgumentCaptor<ReportTask> captor = org.mockito.ArgumentCaptor.forClass(ReportTask.class);
+        verify(reportTaskRepository).save(captor.capture());
+        assertThat(captor.getValue().getStatus()).isEqualTo(ReportStatus.DONE);
+        assertThat(captor.getValue().getResultJson()).isEqualTo("[{\"sessionsTotal\":1}]");
+        assertThat(captor.getValue().getFinishedAt()).isEqualTo(NOW);
+        assertThat(task.getStatus()).isEqualTo(ReportStatus.RUNNING);
         verify(reportTaskRepository).findById(TASK_ID);
         verifyNoMoreInteractions(reportTaskRepository, eventPublisher);
     }
@@ -162,12 +169,16 @@ class ReportTaskServiceTest {
     void marksPendingTaskFailedBeforeStartWithSafeMessageAndFinishTime() {
         ReportTask task = task(ReportStatus.PENDING);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(reportTaskRepository.save(any(ReportTask.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
         reportTaskService.markFailedBeforeStart(TASK_ID);
 
-        assertThat(task.getStatus()).isEqualTo(ReportStatus.FAILED);
-        assertThat(task.getErrorMessage()).isEqualTo(ServiceMessages.REPORT_PROCESSING_FAILED);
-        assertThat(task.getFinishedAt()).isEqualTo(NOW);
+        org.mockito.ArgumentCaptor<ReportTask> captor = org.mockito.ArgumentCaptor.forClass(ReportTask.class);
+        verify(reportTaskRepository).save(captor.capture());
+        assertThat(captor.getValue().getStatus()).isEqualTo(ReportStatus.FAILED);
+        assertThat(captor.getValue().getErrorMessage()).isEqualTo(ServiceMessages.REPORT_PROCESSING_FAILED);
+        assertThat(captor.getValue().getFinishedAt()).isEqualTo(NOW);
+        assertThat(task.getStatus()).isEqualTo(ReportStatus.PENDING);
         verify(reportTaskRepository).findById(TASK_ID);
         verifyNoMoreInteractions(reportTaskRepository, eventPublisher);
     }
@@ -202,12 +213,16 @@ class ReportTaskServiceTest {
     void marksRunningTaskFailedWithErrorAndFinishTime() {
         ReportTask task = task(ReportStatus.RUNNING);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        when(reportTaskRepository.save(any(ReportTask.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
         reportTaskService.markFailed(TASK_ID, "Calculation failed");
 
-        assertThat(task.getStatus()).isEqualTo(ReportStatus.FAILED);
-        assertThat(task.getErrorMessage()).isEqualTo("Calculation failed");
-        assertThat(task.getFinishedAt()).isEqualTo(NOW);
+        org.mockito.ArgumentCaptor<ReportTask> captor = org.mockito.ArgumentCaptor.forClass(ReportTask.class);
+        verify(reportTaskRepository).save(captor.capture());
+        assertThat(captor.getValue().getStatus()).isEqualTo(ReportStatus.FAILED);
+        assertThat(captor.getValue().getErrorMessage()).isEqualTo("Calculation failed");
+        assertThat(captor.getValue().getFinishedAt()).isEqualTo(NOW);
+        assertThat(task.getStatus()).isEqualTo(ReportStatus.RUNNING);
         verify(reportTaskRepository).findById(TASK_ID);
         verifyNoMoreInteractions(reportTaskRepository, eventPublisher);
     }
@@ -246,30 +261,42 @@ class ReportTaskServiceTest {
     }
 
     private ReportTask task(ReportStatus status) {
-        assignIdOnSave();
-        ReportTask task = reportTaskService.requestTrainerWorkload(FROM, TO);
-        when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
-        if (status != ReportStatus.PENDING) {
-            reportTaskService.markRunning(TASK_ID);
-        }
-        if (status == ReportStatus.DONE) {
-            reportTaskService.markDone(TASK_ID, "[]");
-        } else if (status == ReportStatus.FAILED) {
-            reportTaskService.markFailed(TASK_ID, "failure");
-        }
-        reset(reportTaskRepository, eventPublisher);
-        when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
-        return task;
+        Instant startedAt = status == ReportStatus.PENDING ? null : NOW;
+        Instant finishedAt = status == ReportStatus.DONE || status == ReportStatus.FAILED ? NOW : null;
+        String resultJson = status == ReportStatus.DONE ? "[]" : null;
+        String errorMessage = status == ReportStatus.FAILED ? "failure" : null;
+        return new ReportTask(
+                TASK_ID,
+                "TRAINER_WORKLOAD",
+                status,
+                FROM,
+                TO,
+                NOW,
+                resultJson,
+                errorMessage,
+                startedAt,
+                finishedAt,
+                3L
+        );
     }
 
     private void assignIdOnSave() {
         when(reportTaskRepository.save(any(ReportTask.class)))
-                .thenAnswer(this::assignIdToSavedTask);
-    }
-
-    private ReportTask assignIdToSavedTask(InvocationOnMock invocation) {
-        ReportTask task = invocation.getArgument(0);
-        ReflectionTestUtils.setField(task, "id", TASK_ID);
-        return task;
+                .thenAnswer(invocation -> {
+                    ReportTask task = invocation.getArgument(0);
+                    return new ReportTask(
+                            TASK_ID,
+                            task.getType(),
+                            task.getStatus(),
+                            task.getPeriodFrom(),
+                            task.getPeriodTo(),
+                            task.getCreatedAt(),
+                            task.getResultJson(),
+                            task.getErrorMessage(),
+                            task.getStartedAt(),
+                            task.getFinishedAt(),
+                            task.getVersion()
+                    );
+                });
     }
 }

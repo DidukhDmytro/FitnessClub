@@ -17,8 +17,6 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 @JsonTest
 class ReportMapperTest {
@@ -52,9 +50,6 @@ class ReportMapperTest {
     @Test
     void mapsDoneTaskResultToTypedRows() {
         ReportTask task = task(ReportStatus.DONE);
-        when(task.getStartedAt()).thenReturn(CREATED_AT.plusSeconds(5));
-        when(task.getFinishedAt()).thenReturn(CREATED_AT.plusSeconds(10));
-        when(task.getResultJson()).thenReturn(DONE_RESULT_JSON);
 
         ReportTaskResponseDto response = reportMapper.toResponse(task);
 
@@ -89,7 +84,6 @@ class ReportMapperTest {
     @Test
     void mapsFailureMessageOnlyForFailedTask() {
         ReportTask task = task(ReportStatus.FAILED);
-        when(task.getErrorMessage()).thenReturn("Report failed");
 
         ReportTaskResponseDto response = reportMapper.toResponse(task);
 
@@ -98,12 +92,48 @@ class ReportMapperTest {
     }
 
     private ReportTask task(ReportStatus status) {
-        ReportTask task = mock(ReportTask.class);
-        when(task.getId()).thenReturn(TASK_ID);
-        when(task.getStatus()).thenReturn(status);
-        when(task.getPeriodFrom()).thenReturn(LocalDate.of(2026, 1, 1));
-        when(task.getPeriodTo()).thenReturn(LocalDate.of(2026, 1, 31));
-        when(task.getCreatedAt()).thenReturn(CREATED_AT);
-        return task;
+        if (status == ReportStatus.DONE) {
+            return new ReportTask(
+                    TASK_ID,
+                    "TRAINER_WORKLOAD",
+                    status,
+                    LocalDate.of(2026, 1, 1),
+                    LocalDate.of(2026, 1, 31),
+                    CREATED_AT,
+                    DONE_RESULT_JSON,
+                    null,
+                    CREATED_AT.plusSeconds(5),
+                    CREATED_AT.plusSeconds(10),
+                    1L
+            );
+        }
+        if (status == ReportStatus.FAILED) {
+            return new ReportTask(
+                    TASK_ID,
+                    "TRAINER_WORKLOAD",
+                    status,
+                    LocalDate.of(2026, 1, 1),
+                    LocalDate.of(2026, 1, 31),
+                    CREATED_AT,
+                    null,
+                    "Report failed",
+                    null,
+                    null,
+                    1L
+            );
+        }
+        return new ReportTask(
+                TASK_ID,
+                "TRAINER_WORKLOAD",
+                status,
+                LocalDate.of(2026, 1, 1),
+                LocalDate.of(2026, 1, 31),
+                CREATED_AT,
+                null,
+                null,
+                null,
+                null,
+                1L
+        );
     }
 }

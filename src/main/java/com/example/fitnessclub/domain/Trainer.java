@@ -39,6 +39,14 @@ public class Trainer {
         this.specialization = specialization;
     }
 
+    public Trainer(UUID id, String fullName, String email, String specialization, long version) {
+        this.id = id;
+        this.fullName = fullName;
+        this.email = email;
+        this.specialization = specialization;
+        this.version = version;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -47,24 +55,12 @@ public class Trainer {
         return fullName;
     }
 
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
-    }
-
     public String getEmail() {
         return email;
     }
 
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
     public String getSpecialization() {
         return specialization;
-    }
-
-    public void setSpecialization(String specialization) {
-        this.specialization = specialization;
     }
 
     public long getVersion() {

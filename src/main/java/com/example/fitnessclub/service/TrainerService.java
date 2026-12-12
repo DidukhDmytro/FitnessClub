@@ -37,10 +37,14 @@ public class TrainerService {
             requireUniqueEmail(email);
         }
 
-        trainer.setFullName(fullName);
-        trainer.setEmail(email);
-        trainer.setSpecialization(specialization);
-        return trainer;
+        Trainer updated = new Trainer(
+                trainer.getId(),
+                fullName,
+                email,
+                specialization,
+                trainer.getVersion()
+        );
+        return trainerRepository.save(updated);
     }
 
     @Transactional(readOnly = true)

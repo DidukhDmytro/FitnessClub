@@ -302,10 +302,7 @@ class PersistenceConstraintsIT {
     }
 
     private Trainer trainerWithEmail(String email) {
-        Trainer trainer = new Trainer("Test trainer", email, null);
-        trainer.setFullName("Test trainer");
-        trainer.setEmail(email);
-        return trainer;
+        return new Trainer("Test trainer", email, null);
     }
 
     private Member member(String prefix) {
@@ -313,10 +310,7 @@ class PersistenceConstraintsIT {
     }
 
     private Member memberWithEmail(String email) {
-        Member member = new Member("Test member", email, null);
-        member.setFullName("Test member");
-        member.setEmail(email);
-        return member;
+        return new Member("Test member", email, null);
     }
 
     private String trainerEmail(String prefix) {

@@ -91,7 +91,7 @@ stateDiagram-v2
 
 ### Anemic Domain Model and guarded transitions
 
-Entities contain persistence data and mappings only. Business rules and state transitions live in transactional services, keeping invariants in one place and making them unit-testable without a persistence context. Session and report status changes happen in dedicated service action methods; there is no generic status-update endpoint or status field in request DTOs. Controllers depend on services and DTO mappers, not repositories or entities.
+Entities are immutable-style data holders containing persistence data and mappings only, with no setters or mutator methods. Business rules and state transitions live in transactional services, keeping invariants in one place and making them unit-testable without a persistence context. A state change builds a new entity instance with the same id and loaded `@Version`, then persists it with `repository.save(...)` (merge) and continues with the instance returned by `save`; carrying the loaded version preserves optimistic locking. Session and report status changes happen in dedicated service action methods; there is no generic status-update endpoint or status field in request DTOs. Controllers depend on services and DTO mappers, not repositories or entities.
 
 ### Conflict responses
 

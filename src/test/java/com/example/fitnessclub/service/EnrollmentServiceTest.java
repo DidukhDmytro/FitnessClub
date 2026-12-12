@@ -19,6 +19,7 @@ import com.example.fitnessclub.exception.InvalidStateTransitionException;
 import com.example.fitnessclub.repository.ClassSessionRepository;
 import com.example.fitnessclub.repository.EnrollmentRepository;
 import com.example.fitnessclub.repository.MemberRepository;
+import com.example.fitnessclub.testsupport.MockitoSaveHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,7 +28,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -76,7 +76,7 @@ class EnrollmentServiceTest {
         when(enrollmentRepository.existsBySessionIdAndMemberId(SESSION_ID, MEMBER_ID)).thenReturn(false);
         when(enrollmentRepository.countBySessionIdAndStatus(SESSION_ID, EnrollmentStatus.ACTIVE)).thenReturn(1L);
         when(enrollmentRepository.save(any(Enrollment.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+                .thenAnswer(MockitoSaveHelper.returnsArgument());
 
         Enrollment result = enrollmentService.enroll(SESSION_ID, MEMBER_ID);
 
@@ -287,10 +287,6 @@ class EnrollmentServiceTest {
     }
 
     private Member member() {
-        Member member = new Member("Member", "member@example.com", null);
-        ReflectionTestUtils.setField(member, "id", MEMBER_ID);
-        member.setFullName("Member");
-        member.setEmail("member@example.com");
-        return member;
+        return new Member(MEMBER_ID, "Member", "member@example.com", null, 0L);
     }
 }

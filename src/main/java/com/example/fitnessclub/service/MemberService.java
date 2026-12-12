@@ -37,10 +37,14 @@ public class MemberService {
             requireUniqueEmail(email);
         }
 
-        member.setFullName(fullName);
-        member.setEmail(email);
-        member.setPhone(phone);
-        return member;
+        Member updated = new Member(
+                member.getId(),
+                fullName,
+                email,
+                phone,
+                member.getVersion()
+        );
+        return memberRepository.save(updated);
     }
 
     @Transactional(readOnly = true)

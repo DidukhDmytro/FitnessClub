@@ -73,6 +73,28 @@ public class ClassSession {
         this.status = status;
     }
 
+    public ClassSession(
+            UUID id,
+            String name,
+            Trainer trainer,
+            Instant startTime,
+            int durationMinutes,
+            Instant endTime,
+            int capacity,
+            SessionStatus status,
+            long version
+    ) {
+        this.id = id;
+        this.name = name;
+        this.trainer = trainer;
+        this.startTime = startTime;
+        this.durationMinutes = durationMinutes;
+        this.endTime = endTime;
+        this.capacity = capacity;
+        this.status = status;
+        this.version = version;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -81,56 +103,28 @@ public class ClassSession {
         return name;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
     public Trainer getTrainer() {
         return trainer;
-    }
-
-    public void setTrainer(Trainer trainer) {
-        this.trainer = trainer;
     }
 
     public Instant getStartTime() {
         return startTime;
     }
 
-    public void setStartTime(Instant startTime) {
-        this.startTime = startTime;
-    }
-
     public int getDurationMinutes() {
         return durationMinutes;
-    }
-
-    public void setDurationMinutes(int durationMinutes) {
-        this.durationMinutes = durationMinutes;
     }
 
     public Instant getEndTime() {
         return endTime;
     }
 
-    public void setEndTime(Instant endTime) {
-        this.endTime = endTime;
-    }
-
     public int getCapacity() {
         return capacity;
     }
 
-    public void setCapacity(int capacity) {
-        this.capacity = capacity;
-    }
-
     public SessionStatus getStatus() {
         return status;
-    }
-
-    public void setStatus(SessionStatus status) {
-        this.status = status;
     }
 
     public long getVersion() {
