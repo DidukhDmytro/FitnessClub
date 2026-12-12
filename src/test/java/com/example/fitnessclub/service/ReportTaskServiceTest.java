@@ -57,10 +57,13 @@ class ReportTaskServiceTest {
 
     @Test
     void createsPendingTaskAndPublishesItsIdAfterSaving() {
+        // Given
         assignIdOnSave();
 
+        // When
         ReportTask result = reportTaskService.requestTrainerWorkload(FROM, TO);
 
+        // Then
         assertThat(result.getId()).isEqualTo(TASK_ID);
         assertThat(result.getStatus()).isEqualTo(ReportStatus.PENDING);
         assertThat(result.getType()).isEqualTo("TRAINER_WORKLOAD");
@@ -74,12 +77,15 @@ class ReportTaskServiceTest {
 
     @Test
     void acceptsInclusiveMaximumPeriodOf366Days() {
+        // Given
         LocalDate from = LocalDate.of(2025, 1, 1);
         LocalDate to = LocalDate.of(2026, 1, 1);
         when(reportTaskRepository.save(any(ReportTask.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
+        // When
         ReportTask task = reportTaskService.requestTrainerWorkload(from, to);
 
+        // Then
         assertThat(task.getPeriodFrom()).isEqualTo(from);
         assertThat(task.getPeriodTo()).isEqualTo(to);
         verify(reportTaskRepository).save(any(ReportTask.class));
@@ -89,9 +95,12 @@ class ReportTaskServiceTest {
 
     @Test
     void rejectsPeriodLongerThan366DaysWithoutSavingOrPublishing() {
+        // Given
         LocalDate from = LocalDate.of(2025, 1, 1);
         LocalDate to = LocalDate.of(2026, 1, 2);
 
+        // When
+        // Then
         assertThatThrownBy(() -> reportTaskService.requestTrainerWorkload(from, to))
                 .isInstanceOf(InvalidArgumentException.class);
 
@@ -101,6 +110,9 @@ class ReportTaskServiceTest {
 
     @Test
     void rejectsReversedDatePeriodWithoutSavingOrPublishing() {
+        // Given
+        // When
+        // Then
         assertThatThrownBy(() -> reportTaskService.requestTrainerWorkload(TO, FROM))
                 .isInstanceOf(InvalidArgumentException.class);
 
@@ -109,6 +121,9 @@ class ReportTaskServiceTest {
 
     @Test
     void rejectsNullPeriodDatesWithoutSavingOrPublishing() {
+        // Given
+        // When
+        // Then
         assertThatThrownBy(() -> reportTaskService.requestTrainerWorkload(null, TO))
                 .isInstanceOf(InvalidArgumentException.class);
         assertThatThrownBy(() -> reportTaskService.requestTrainerWorkload(FROM, null))
@@ -119,13 +134,16 @@ class ReportTaskServiceTest {
 
     @Test
     void marksPendingTaskRunningWithFixedClock() {
+        // Given
         ReportTask task = task(ReportStatus.PENDING);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(reportTaskRepository.save(any(ReportTask.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         reportTaskService.markRunning(TASK_ID);
 
         org.mockito.ArgumentCaptor<ReportTask> captor = org.mockito.ArgumentCaptor.forClass(ReportTask.class);
+        // Then
         verify(reportTaskRepository).save(captor.capture());
         assertThat(captor.getValue().getStatus()).isEqualTo(ReportStatus.RUNNING);
         assertThat(captor.getValue().getStartedAt()).isEqualTo(NOW);
@@ -137,9 +155,12 @@ class ReportTaskServiceTest {
     @ParameterizedTest
     @EnumSource(value = ReportStatus.class, names = {"RUNNING", "DONE", "FAILED"})
     void rejectsRunningTransitionFromAnyStateExceptPending(ReportStatus status) {
+        // Given
         ReportTask task = task(status);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
 
+        // When
+        // Then
         assertThatThrownBy(() -> reportTaskService.markRunning(TASK_ID))
                 .isInstanceOf(InvalidStateTransitionException.class);
 
@@ -149,13 +170,16 @@ class ReportTaskServiceTest {
 
     @Test
     void marksRunningTaskDoneWithResultAndFinishTime() {
+        // Given
         ReportTask task = task(ReportStatus.RUNNING);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(reportTaskRepository.save(any(ReportTask.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         reportTaskService.markDone(TASK_ID, "[{\"sessionsTotal\":1}]");
 
         org.mockito.ArgumentCaptor<ReportTask> captor = org.mockito.ArgumentCaptor.forClass(ReportTask.class);
+        // Then
         verify(reportTaskRepository).save(captor.capture());
         assertThat(captor.getValue().getStatus()).isEqualTo(ReportStatus.DONE);
         assertThat(captor.getValue().getResultJson()).isEqualTo("[{\"sessionsTotal\":1}]");
@@ -167,13 +191,16 @@ class ReportTaskServiceTest {
 
     @Test
     void marksPendingTaskFailedBeforeStartWithSafeMessageAndFinishTime() {
+        // Given
         ReportTask task = task(ReportStatus.PENDING);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(reportTaskRepository.save(any(ReportTask.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         reportTaskService.markFailedBeforeStart(TASK_ID);
 
         org.mockito.ArgumentCaptor<ReportTask> captor = org.mockito.ArgumentCaptor.forClass(ReportTask.class);
+        // Then
         verify(reportTaskRepository).save(captor.capture());
         assertThat(captor.getValue().getStatus()).isEqualTo(ReportStatus.FAILED);
         assertThat(captor.getValue().getErrorMessage()).isEqualTo(ServiceMessages.REPORT_PROCESSING_FAILED);
@@ -186,9 +213,12 @@ class ReportTaskServiceTest {
     @ParameterizedTest
     @EnumSource(value = ReportStatus.class, names = {"RUNNING", "DONE", "FAILED"})
     void rejectsFailedBeforeStartTransitionFromAnyStateExceptPending(ReportStatus status) {
+        // Given
         ReportTask task = task(status);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
 
+        // When
+        // Then
         assertThatThrownBy(() -> reportTaskService.markFailedBeforeStart(TASK_ID))
                 .isInstanceOf(InvalidStateTransitionException.class);
 
@@ -199,9 +229,12 @@ class ReportTaskServiceTest {
     @ParameterizedTest
     @EnumSource(value = ReportStatus.class, names = {"PENDING", "DONE", "FAILED"})
     void rejectsDoneTransitionFromAnyStateExceptRunning(ReportStatus status) {
+        // Given
         ReportTask task = task(status);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
 
+        // When
+        // Then
         assertThatThrownBy(() -> reportTaskService.markDone(TASK_ID, "[]"))
                 .isInstanceOf(InvalidStateTransitionException.class);
 
@@ -211,13 +244,16 @@ class ReportTaskServiceTest {
 
     @Test
     void marksRunningTaskFailedWithErrorAndFinishTime() {
+        // Given
         ReportTask task = task(ReportStatus.RUNNING);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         when(reportTaskRepository.save(any(ReportTask.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         reportTaskService.markFailed(TASK_ID, "Calculation failed");
 
         org.mockito.ArgumentCaptor<ReportTask> captor = org.mockito.ArgumentCaptor.forClass(ReportTask.class);
+        // Then
         verify(reportTaskRepository).save(captor.capture());
         assertThat(captor.getValue().getStatus()).isEqualTo(ReportStatus.FAILED);
         assertThat(captor.getValue().getErrorMessage()).isEqualTo("Calculation failed");
@@ -230,9 +266,12 @@ class ReportTaskServiceTest {
     @ParameterizedTest
     @EnumSource(value = ReportStatus.class, names = {"PENDING", "DONE", "FAILED"})
     void rejectsFailedTransitionFromAnyStateExceptRunning(ReportStatus status) {
+        // Given
         ReportTask task = task(status);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
 
+        // When
+        // Then
         assertThatThrownBy(() -> reportTaskService.markFailed(TASK_ID, "failure"))
                 .isInstanceOf(InvalidStateTransitionException.class);
 
@@ -242,8 +281,11 @@ class ReportTaskServiceTest {
 
     @Test
     void getReturnsTaskAndMissingTaskIsNotFound() {
+        // Given
         ReportTask task = task(ReportStatus.PENDING);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        // When
+        // Then
         assertThat(reportTaskService.get(TASK_ID)).isSameAs(task);
         verify(reportTaskRepository).findById(TASK_ID);
         verifyNoMoreInteractions(reportTaskRepository, eventPublisher);
@@ -251,8 +293,11 @@ class ReportTaskServiceTest {
 
     @Test
     void transitionForMissingTaskIsNotFound() {
+        // Given
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.empty());
 
+        // When
+        // Then
         assertThatThrownBy(() -> reportTaskService.markRunning(TASK_ID))
                 .isInstanceOf(EntityNotFoundException.class);
 

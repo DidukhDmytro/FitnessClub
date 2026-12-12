@@ -69,6 +69,7 @@ class EnrollmentServiceTest {
 
     @Test
     void enrollsAtExactlyTwoHourBoundaryWithForceIncrementLockAndFixedTime() {
+        // Given
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(2)), 2);
         Member member = member();
         when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(Optional.of(session));
@@ -78,8 +79,10 @@ class EnrollmentServiceTest {
         when(enrollmentRepository.save(any(Enrollment.class)))
                 .thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         Enrollment result = enrollmentService.enroll(SESSION_ID, MEMBER_ID);
 
+        // Then
         assertThat(result.getStatus()).isEqualTo(EnrollmentStatus.ACTIVE);
         assertThat(result.getSession()).isSameAs(session);
         assertThat(result.getMember()).isSameAs(member);
@@ -96,9 +99,12 @@ class EnrollmentServiceTest {
 
     @Test
     void rejectsEnrollAtOneHourFiftyNineMinutesWithoutSaving() {
+        // Given
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofMinutes(119)), 2);
         when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(Optional.of(session));
 
+        // When
+        // Then
         assertThatThrownBy(() -> enrollmentService.enroll(SESSION_ID, MEMBER_ID))
                 .isInstanceOf(BusinessRuleViolationException.class);
 
@@ -109,8 +115,11 @@ class EnrollmentServiceTest {
 
     @Test
     void rejectsEnrollWhenSessionDoesNotExistWithoutSaving() {
+        // Given
         when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(Optional.empty());
 
+        // When
+        // Then
         assertThatThrownBy(() -> enrollmentService.enroll(SESSION_ID, MEMBER_ID))
                 .isInstanceOf(EntityNotFoundException.class);
 
@@ -122,10 +131,13 @@ class EnrollmentServiceTest {
     @ParameterizedTest
     @EnumSource(value = SessionStatus.class, names = {"COMPLETED", "CANCELLED"})
     void rejectsEnrollForNonScheduledSessionWithoutSaving(SessionStatus status) {
+        // Given
         ClassSession session = session(status, NOW.plus(Duration.ofHours(3)), 2);
         when(classSessionRepository.findByIdForEnroll(SESSION_ID))
                 .thenReturn(Optional.of(session));
 
+        // When
+        // Then
         assertThatThrownBy(() -> enrollmentService.enroll(SESSION_ID, MEMBER_ID))
                 .isInstanceOf(InvalidStateTransitionException.class);
 
@@ -136,11 +148,14 @@ class EnrollmentServiceTest {
 
     @Test
     void rejectsEnrollWhenMemberDoesNotExistWithoutSaving() {
+        // Given
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(3)), 2);
         when(classSessionRepository.findByIdForEnroll(SESSION_ID))
                 .thenReturn(Optional.of(session));
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.empty());
 
+        // When
+        // Then
         assertThatThrownBy(() -> enrollmentService.enroll(SESSION_ID, MEMBER_ID))
                 .isInstanceOf(EntityNotFoundException.class);
 
@@ -152,12 +167,15 @@ class EnrollmentServiceTest {
 
     @Test
     void rejectsDuplicateEnrollmentWithoutSaving() {
+        // Given
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(3)), 2);
         when(classSessionRepository.findByIdForEnroll(SESSION_ID))
                 .thenReturn(Optional.of(session));
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member()));
         when(enrollmentRepository.existsBySessionIdAndMemberId(SESSION_ID, MEMBER_ID)).thenReturn(true);
 
+        // When
+        // Then
         assertThatThrownBy(() -> enrollmentService.enroll(SESSION_ID, MEMBER_ID))
                 .isInstanceOf(BusinessRuleViolationException.class);
 
@@ -170,6 +188,7 @@ class EnrollmentServiceTest {
 
     @Test
     void rejectsEnrollmentWhenCapacityIsReachedWithoutSaving() {
+        // Given
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(3)), 2);
         when(classSessionRepository.findByIdForEnroll(SESSION_ID))
                 .thenReturn(Optional.of(session));
@@ -177,6 +196,8 @@ class EnrollmentServiceTest {
         when(enrollmentRepository.existsBySessionIdAndMemberId(SESSION_ID, MEMBER_ID)).thenReturn(false);
         when(enrollmentRepository.countBySessionIdAndStatus(SESSION_ID, EnrollmentStatus.ACTIVE)).thenReturn(2L);
 
+        // When
+        // Then
         assertThatThrownBy(() -> enrollmentService.enroll(SESSION_ID, MEMBER_ID))
                 .isInstanceOf(BusinessRuleViolationException.class);
 
@@ -190,14 +211,17 @@ class EnrollmentServiceTest {
 
     @Test
     void unenrollsAtExactlyTwoHourBoundary() {
+        // Given
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(2)), 2);
         Enrollment enrollment = new Enrollment(session, null, EnrollmentStatus.ACTIVE, NOW);
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(session));
         when(enrollmentRepository.findBySessionIdAndMemberId(SESSION_ID, MEMBER_ID))
                 .thenReturn(Optional.of(enrollment));
 
+        // When
         enrollmentService.unenroll(SESSION_ID, MEMBER_ID);
 
+        // Then
         verify(classSessionRepository).findById(SESSION_ID);
         verify(enrollmentRepository).findBySessionIdAndMemberId(SESSION_ID, MEMBER_ID);
         verify(enrollmentRepository).delete(enrollment);
@@ -206,10 +230,13 @@ class EnrollmentServiceTest {
 
     @Test
     void rejectsUnenrollAtOneHourFiftyNineMinutesWithoutDeleting() {
+        // Given
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofMinutes(119)), 2);
         when(classSessionRepository.findById(SESSION_ID))
                 .thenReturn(Optional.of(session));
 
+        // When
+        // Then
         assertThatThrownBy(() -> enrollmentService.unenroll(SESSION_ID, MEMBER_ID))
                 .isInstanceOf(BusinessRuleViolationException.class);
 
@@ -221,10 +248,13 @@ class EnrollmentServiceTest {
     @ParameterizedTest
     @EnumSource(value = SessionStatus.class, names = {"COMPLETED", "CANCELLED"})
     void rejectsUnenrollForNonScheduledSessionWithoutDeleting(SessionStatus status) {
+        // Given
         ClassSession session = session(status, NOW.plus(Duration.ofHours(3)), 2);
         when(classSessionRepository.findById(SESSION_ID))
                 .thenReturn(Optional.of(session));
 
+        // When
+        // Then
         assertThatThrownBy(() -> enrollmentService.unenroll(SESSION_ID, MEMBER_ID))
                 .isInstanceOf(InvalidStateTransitionException.class);
 
@@ -235,11 +265,14 @@ class EnrollmentServiceTest {
 
     @Test
     void rejectsUnenrollWhenEnrollmentDoesNotExistWithoutDeleting() {
+        // Given
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(3)), 2);
         when(classSessionRepository.findById(SESSION_ID))
                 .thenReturn(Optional.of(session));
         when(enrollmentRepository.findBySessionIdAndMemberId(SESSION_ID, MEMBER_ID)).thenReturn(Optional.empty());
 
+        // When
+        // Then
         assertThatThrownBy(() -> enrollmentService.unenroll(SESSION_ID, MEMBER_ID))
                 .isInstanceOf(EntityNotFoundException.class);
 
@@ -251,6 +284,7 @@ class EnrollmentServiceTest {
 
     @Test
     void listsEnrollmentsOnlyAfterSessionExists() {
+        // Given
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(3)), 2);
         List<Enrollment> enrollments = List.of(
                 new Enrollment(session, null, EnrollmentStatus.ACTIVE, NOW)
@@ -258,6 +292,8 @@ class EnrollmentServiceTest {
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(session));
         when(enrollmentRepository.findAllBySessionId(SESSION_ID)).thenReturn(enrollments);
 
+        // When
+        // Then
         assertThat(enrollmentService.list(SESSION_ID)).isSameAs(enrollments);
 
         verify(classSessionRepository).findById(SESSION_ID);
@@ -267,8 +303,11 @@ class EnrollmentServiceTest {
 
     @Test
     void listRejectsUnknownSessionWithoutQueryingEnrollments() {
+        // Given
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.empty());
 
+        // When
+        // Then
         assertThatThrownBy(() -> enrollmentService.list(SESSION_ID)).isInstanceOf(EntityNotFoundException.class);
 
         verify(classSessionRepository).findById(SESSION_ID);

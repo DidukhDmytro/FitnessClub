@@ -48,6 +48,7 @@ class TrainerWorkloadReportCalculatorTest {
 
     @Test
     void calculatesLocalDateRangeUsingExclusiveEndAndMapsProjection() {
+        // Given
         BigDecimal fillRate = new BigDecimal("0.67");
         when(trainerRepository.findTrainerWorkload(EXPECTED_START, EXPECTED_END)).thenReturn(List.of(projection));
         when(projection.getTrainerId()).thenReturn(TRAINER_ID);
@@ -59,8 +60,10 @@ class TrainerWorkloadReportCalculatorTest {
         when(projection.getTotalEnrolled()).thenReturn(12L);
         when(projection.getAverageFillRate()).thenReturn(fillRate);
 
+        // When
         List<TrainerWorkloadRow> rows = calculator.calculate(FROM, TO);
 
+        // Then
         assertThat(rows).containsExactly(new TrainerWorkloadRow(
                 TRAINER_ID,
                 "Trainer One",
@@ -85,8 +88,11 @@ class TrainerWorkloadReportCalculatorTest {
 
     @Test
     void returnsEmptyListWhenNoTrainersMatch() {
+        // Given
         when(trainerRepository.findTrainerWorkload(EXPECTED_START, EXPECTED_END)).thenReturn(List.of());
 
+        // When
+        // Then
         assertThat(calculator.calculate(FROM, TO)).isEmpty();
 
         verify(trainerRepository).findTrainerWorkload(EXPECTED_START, EXPECTED_END);

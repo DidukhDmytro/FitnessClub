@@ -48,11 +48,13 @@ class ReportWorkerTest {
 
     @Test
     void processesTaskAndStoresSerializedResultInOrder() throws Exception {
+        // Given
         ReportTask task = new ReportTask(
                 TASK_ID, "TRAINER_WORKLOAD", ReportStatus.PENDING, FROM, TO,
                 Instant.EPOCH, null, null, null, null, 0L
         );
         List<TrainerWorkloadRow> rows = List.of();
+        // When
         when(reportTaskService.get(TASK_ID)).thenReturn(task);
         when(calculator.calculate(FROM, TO)).thenReturn(rows);
         when(objectMapper.writeValueAsString(rows)).thenReturn(RESULT_JSON);
@@ -60,6 +62,7 @@ class ReportWorkerTest {
         reportWorker.process(new ReportRequestedEvent(TASK_ID));
 
         InOrder order = inOrder(reportTaskService, calculator, objectMapper);
+        // Then
         order.verify(reportTaskService).markRunning(TASK_ID);
         order.verify(reportTaskService).get(TASK_ID);
         order.verify(calculator).calculate(FROM, TO);
@@ -70,16 +73,19 @@ class ReportWorkerTest {
 
     @Test
     void marksTaskFailedWhenCalculationThrows() {
+        // Given
         ReportTask task = new ReportTask(
                 TASK_ID, "TRAINER_WORKLOAD", ReportStatus.PENDING, FROM, TO,
                 Instant.EPOCH, null, null, null, null, 0L
         );
+        // When
         when(reportTaskService.get(TASK_ID)).thenReturn(task);
         when(calculator.calculate(FROM, TO)).thenThrow(new IllegalStateException("internal detail"));
 
         reportWorker.process(new ReportRequestedEvent(TASK_ID));
 
         InOrder order = inOrder(reportTaskService, calculator);
+        // Then
         order.verify(reportTaskService).markRunning(TASK_ID);
         order.verify(reportTaskService).get(TASK_ID);
         order.verify(calculator).calculate(FROM, TO);

@@ -50,6 +50,7 @@ class FitnessClubLifecycleE2EIT {
 
     @Test
     void completesFullCreateReadFilterEnrollUnenrollAndCompleteLifecycle() {
+        // Given
         String identity = UUID.randomUUID().toString();
         TrainerResponseDto trainer = createTrainer(identity);
         MemberResponseDto firstMember = createMember("first-" + identity);
@@ -62,6 +63,8 @@ class FitnessClubLifecycleE2EIT {
                 2
         );
 
+        // When
+        // Then
         assertThat(restTestClient.get()
                 .uri("/api/sessions/{id}", session.id())
                 .exchange()
@@ -121,6 +124,7 @@ class FitnessClubLifecycleE2EIT {
 
     @Test
     void rejectsDuplicateEnrollmentAndCapacityOverflowWithConflictProblems() {
+        // Given
         String identity = UUID.randomUUID().toString();
         TrainerResponseDto trainer = createTrainer(identity);
         MemberResponseDto member = createMember(identity);
@@ -133,11 +137,13 @@ class FitnessClubLifecycleE2EIT {
         );
 
         createEnrollment(session.id(), member.id());
+        // When
         ProblemDetail duplicate = restTestClient.post()
                 .uri("/api/sessions/{id}/enrollments", session.id())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(new EnrollmentRequestDto(member.id()))
                 .exchange()
+                // Then
                 .expectStatus().isEqualTo(HttpStatus.CONFLICT)
                 .expectBody(ProblemDetail.class)
                 .returnResult()
@@ -158,6 +164,7 @@ class FitnessClubLifecycleE2EIT {
 
     @Test
     void rejectsOverlapsAndCancelledSessionActionsWhilePersistingCancellation() {
+        // Given
         String identity = UUID.randomUUID().toString();
         TrainerResponseDto trainer = createTrainer(identity);
         MemberResponseDto enrolledMember = createMember(identity);
@@ -165,6 +172,7 @@ class FitnessClubLifecycleE2EIT {
         Instant firstStart = sessionStart(futureDate(9), 10);
         ClassSessionResponseDto existing = createSession(trainer, "Existing " + identity, firstStart, 2);
 
+        // When
         ProblemDetail overlap = restTestClient.post()
                 .uri("/api/sessions")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -176,6 +184,7 @@ class FitnessClubLifecycleE2EIT {
                         2
                 ))
                 .exchange()
+                // Then
                 .expectStatus().isEqualTo(HttpStatus.CONFLICT)
                 .expectBody(ProblemDetail.class)
                 .returnResult()
@@ -233,6 +242,7 @@ class FitnessClubLifecycleE2EIT {
 
     @Test
     void rejectsEnrollmentLessThanTwoHoursBeforeSession() {
+        // Given
         String identity = UUID.randomUUID().toString();
         TrainerResponseDto trainer = createTrainer(identity);
         MemberResponseDto member = createMember(identity);
@@ -243,11 +253,13 @@ class FitnessClubLifecycleE2EIT {
                 2
         );
 
+        // When
         ProblemDetail problem = restTestClient.post()
                 .uri("/api/sessions/{id}/enrollments", session.id())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(new EnrollmentRequestDto(member.id()))
                 .exchange()
+                // Then
                 .expectStatus().isEqualTo(HttpStatus.CONFLICT)
                 .expectBody(ProblemDetail.class)
                 .returnResult()
@@ -259,11 +271,14 @@ class FitnessClubLifecycleE2EIT {
 
     @Test
     void mapsValidationUnknownIdentifiersTypeErrorsAndDuplicateEmailToSafeProblems() {
+        // Given
+        // When
         ProblemDetail validation = restTestClient.post()
                 .uri("/api/trainers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(VALIDATION_JSON)
                 .exchange()
+                // Then
                 .expectStatus().isBadRequest()
                 .expectBody(ProblemDetail.class)
                 .returnResult()

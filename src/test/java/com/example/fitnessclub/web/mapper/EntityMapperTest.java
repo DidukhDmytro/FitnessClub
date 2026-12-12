@@ -34,6 +34,7 @@ class EntityMapperTest {
 
     @Test
     void mapsTrainerAndPageMetadata() {
+        // Given
         Trainer trainer = new Trainer(
                 TRAINER_ID,
                 "Trainer",
@@ -43,6 +44,8 @@ class EntityMapperTest {
         );
         TrainerMapper mapper = new TrainerMapper();
 
+        // When
+        // Then
         assertThat(mapper.toResponse(trainer)).isEqualTo(
                 new TrainerResponseDto(TRAINER_ID, "Trainer", "trainer@example.com", "Strength")
         );
@@ -59,6 +62,7 @@ class EntityMapperTest {
 
     @Test
     void mapsMemberAndPageResponse() {
+        // Given
         Member member = new Member(
                 MEMBER_ID,
                 "Member",
@@ -68,6 +72,8 @@ class EntityMapperTest {
         );
         MemberMapper mapper = new MemberMapper();
 
+        // When
+        // Then
         assertThat(mapper.toResponse(member)).isEqualTo(
                 new MemberResponseDto(MEMBER_ID, "Member", "member@example.com", "555-0100")
         );
@@ -77,6 +83,7 @@ class EntityMapperTest {
 
     @Test
     void mapsClassSessionAndPageResponse() {
+        // Given
         Trainer trainer = mock(Trainer.class);
         when(trainer.getId()).thenReturn(TRAINER_ID);
         ClassSession session = mock(ClassSession.class);
@@ -101,16 +108,20 @@ class EntityMapperTest {
                 12,
                 SessionStatus.SCHEDULED
         );
+        // When
+        // Then
         assertThat(mapper.toResponse(session)).isEqualTo(expected);
         assertThat(mapper.toPageResponse(new PageImpl<>(List.of(session))).content()).containsExactly(expected);
     }
 
     @Test
     void mapsEnrollmentAssociationsToIdentifiers() {
+        // Given
         ClassSession session = mock(ClassSession.class);
         when(session.getId()).thenReturn(SESSION_ID);
         Member member = mock(Member.class);
         when(member.getId()).thenReturn(MEMBER_ID);
+        // When
         Instant enrolledAt = Instant.parse("2026-01-01T08:00:00Z");
         Enrollment enrollment = mock(Enrollment.class);
         when(enrollment.getId()).thenReturn(ENROLLMENT_ID);
@@ -119,6 +130,7 @@ class EntityMapperTest {
         when(enrollment.getStatus()).thenReturn(EnrollmentStatus.ACTIVE);
         when(enrollment.getEnrolledAt()).thenReturn(enrolledAt);
 
+        // Then
         assertThat(new EnrollmentMapper().toResponse(enrollment)).isEqualTo(
                 new EnrollmentResponseDto(
                         ENROLLMENT_ID,

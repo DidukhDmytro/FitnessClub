@@ -25,11 +25,14 @@ class ReportRequestedEventListenerTest {
 
     @Test
     void marksTaskFailedWhenWorkerSubmissionIsRejected() {
+        // Given
         ReportRequestedEventListener listener = new ReportRequestedEventListener(reportWorker, reportTaskService);
         doThrow(new TaskRejectedException("executor saturated")).when(reportWorker).process(EVENT);
 
         listener.onReportRequested(EVENT);
 
+        // When
+        // Then
         verify(reportWorker).process(EVENT);
         verify(reportTaskService).markFailedBeforeStart(TASK_ID);
         verifyNoMoreInteractions(reportWorker, reportTaskService);
@@ -37,10 +40,13 @@ class ReportRequestedEventListenerTest {
 
     @Test
     void dispatchesEventToWorker() {
+        // Given
         ReportRequestedEventListener listener = new ReportRequestedEventListener(reportWorker, reportTaskService);
 
         listener.onReportRequested(EVENT);
 
+        // When
+        // Then
         verify(reportWorker).process(EVENT);
         verifyNoMoreInteractions(reportWorker, reportTaskService);
     }

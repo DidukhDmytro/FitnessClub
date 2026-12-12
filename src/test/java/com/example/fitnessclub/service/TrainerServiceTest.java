@@ -45,11 +45,14 @@ class TrainerServiceTest {
 
     @Test
     void createsTrainerWhenEmailIsUnique() {
+        // Given
         when(trainerRepository.existsByEmail(EMAIL)).thenReturn(false);
         when(trainerRepository.save(any(Trainer.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         Trainer result = trainerService.create("Trainer One", EMAIL, "Strength");
 
+        // Then
         assertThat(result.getFullName()).isEqualTo("Trainer One");
         assertThat(result.getEmail()).isEqualTo(EMAIL);
         assertThat(result.getSpecialization()).isEqualTo("Strength");
@@ -60,8 +63,11 @@ class TrainerServiceTest {
 
     @Test
     void rejectsDuplicateTrainerEmailWithoutSaving() {
+        // Given
         when(trainerRepository.existsByEmail(EMAIL)).thenReturn(true);
 
+        // When
+        // Then
         assertThatThrownBy(() -> trainerService.create("Trainer One", EMAIL, null))
                 .isInstanceOf(EntityAlreadyExistsException.class);
 
@@ -72,12 +78,15 @@ class TrainerServiceTest {
 
     @Test
     void updatesTrainerWithoutUniquenessQueryWhenEmailIsUnchanged() {
+        // Given
         Trainer existing = trainer(EMAIL);
         when(trainerRepository.findById(TRAINER_ID)).thenReturn(Optional.of(existing));
         when(trainerRepository.save(any(Trainer.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         Trainer result = trainerService.update(TRAINER_ID, "Updated", EMAIL, "Yoga");
 
+        // Then
         assertThat(result).isNotSameAs(existing);
         assertThat(result.getFullName()).isEqualTo("Updated");
         assertThat(result.getSpecialization()).isEqualTo("Yoga");
@@ -90,13 +99,16 @@ class TrainerServiceTest {
 
     @Test
     void updatesTrainerWhenNewEmailIsUnique() {
+        // Given
         Trainer existing = trainer(EMAIL);
         when(trainerRepository.findById(TRAINER_ID)).thenReturn(Optional.of(existing));
         when(trainerRepository.existsByEmail(OTHER_EMAIL)).thenReturn(false);
         when(trainerRepository.save(any(Trainer.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         Trainer result = trainerService.update(TRAINER_ID, "Updated", OTHER_EMAIL, null);
 
+        // Then
         assertThat(result.getEmail()).isEqualTo(OTHER_EMAIL);
         assertThat(result.getSpecialization()).isNull();
         verify(trainerRepository).findById(TRAINER_ID);
@@ -107,10 +119,13 @@ class TrainerServiceTest {
 
     @Test
     void rejectsUpdateWithAnotherTrainersEmailWithoutMutatingOrSaving() {
+        // Given
         Trainer existing = trainer(EMAIL);
         when(trainerRepository.findById(TRAINER_ID)).thenReturn(Optional.of(existing));
         when(trainerRepository.existsByEmail(OTHER_EMAIL)).thenReturn(true);
 
+        // When
+        // Then
         assertThatThrownBy(() -> trainerService.update(TRAINER_ID, "Updated", OTHER_EMAIL, "Yoga"))
                 .isInstanceOf(EntityAlreadyExistsException.class);
 
@@ -124,10 +139,13 @@ class TrainerServiceTest {
 
     @Test
     void preventsTrainerDeleteWhileSessionsExist() {
+        // Given
         Trainer existing = trainer(EMAIL);
         when(trainerRepository.findById(TRAINER_ID)).thenReturn(Optional.of(existing));
         when(classSessionRepository.existsByTrainerId(TRAINER_ID)).thenReturn(true);
 
+        // When
+        // Then
         assertThatThrownBy(() -> trainerService.delete(TRAINER_ID))
                 .isInstanceOf(BusinessRuleViolationException.class);
 
@@ -139,12 +157,15 @@ class TrainerServiceTest {
 
     @Test
     void deletesTrainerWithoutSessions() {
+        // Given
         Trainer existing = trainer(EMAIL);
         when(trainerRepository.findById(TRAINER_ID)).thenReturn(Optional.of(existing));
         when(classSessionRepository.existsByTrainerId(TRAINER_ID)).thenReturn(false);
 
+        // When
         trainerService.delete(TRAINER_ID);
 
+        // Then
         verify(trainerRepository).findById(TRAINER_ID);
         verify(classSessionRepository).existsByTrainerId(TRAINER_ID);
         verify(trainerRepository).delete(existing);
@@ -153,8 +174,11 @@ class TrainerServiceTest {
 
     @Test
     void returnsNotFoundForUnknownTrainer() {
+        // Given
         when(trainerRepository.findById(TRAINER_ID)).thenReturn(Optional.empty());
 
+        // When
+        // Then
         assertThatThrownBy(() -> trainerService.get(TRAINER_ID)).isInstanceOf(EntityNotFoundException.class);
 
         verify(trainerRepository).findById(TRAINER_ID);

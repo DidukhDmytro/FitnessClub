@@ -49,6 +49,8 @@ class ReportWorkflowE2EIT {
 
     @Test
     void acceptedReportCompletesAsynchronouslyWithTypedResult() {
+        // Given
+        // When
         ReportTaskAcceptedResponseDto accepted = restTestClient.post()
                 .uri("/api/reports/trainer-workload")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -59,6 +61,7 @@ class ReportWorkflowE2EIT {
                         }
                         """)
                 .exchange()
+                // Then
                 .expectStatus().isAccepted()
                 .expectHeader().exists("Location")
                 .expectBody(ReportTaskAcceptedResponseDto.class)
@@ -93,6 +96,8 @@ class ReportWorkflowE2EIT {
 
     @Test
     void invalidReportPeriodReturnsBadRequest() {
+        // Given
+        // When
         restTestClient.post()
                 .uri("/api/reports/trainer-workload")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -103,6 +108,7 @@ class ReportWorkflowE2EIT {
                         }
                         """)
                 .exchange()
+                // Then
                 .expectStatus().isBadRequest()
                 .expectBody()
                 .jsonPath("$.title").isEqualTo(ApiMessages.INVALID_ARGUMENT_TITLE)
@@ -111,12 +117,15 @@ class ReportWorkflowE2EIT {
 
     @Test
     void reportIncludesWorkloadAggregation() {
+        // Given
         String uniqueSuffix = UUID.randomUUID().toString();
+        // When
         TrainerResponseDto trainer = restTestClient.post()
                 .uri("/api/trainers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(new TrainerRequestDto(TEST_TRAINER_NAME, "trainer-" + uniqueSuffix + "@example.com", null))
                 .exchange()
+                // Then
                 .expectStatus().isCreated()
                 .expectBody(TrainerResponseDto.class)
                 .returnResult()

@@ -82,6 +82,7 @@ class ClassSessionServiceTest {
 
     @Test
     void createsScheduledSessionWithCalculatedEndTimeAndAllowsBackToBackStart() {
+        // Given
         Trainer trainer = trainer();
         Instant startTime = NOW.plus(Duration.ofHours(3));
         Instant endTime = startTime.plus(Duration.ofMinutes(VALID_DURATION_MINUTES));
@@ -97,6 +98,7 @@ class ClassSessionServiceTest {
         when(classSessionRepository.save(any(ClassSession.class)))
                 .thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         ClassSession result = classSessionService.create(
                 "Morning class",
                 TRAINER_ID,
@@ -105,6 +107,7 @@ class ClassSessionServiceTest {
                 VALID_CAPACITY
         );
 
+        // Then
         assertThat(result.getStatus()).isEqualTo(SessionStatus.SCHEDULED);
         assertThat(result.getEndTime()).isEqualTo(endTime);
         assertThat(result.getTrainer()).isSameAs(trainer);
@@ -124,6 +127,7 @@ class ClassSessionServiceTest {
 
     @Test
     void excludesCancelledSessionsFromOverlapCheck() {
+        // Given
         Trainer trainer = trainer();
         Instant startTime = NOW.plus(Duration.ofHours(4));
         Instant endTime = startTime.plus(Duration.ofMinutes(VALID_DURATION_MINUTES));
@@ -139,8 +143,10 @@ class ClassSessionServiceTest {
         when(classSessionRepository.save(any(ClassSession.class)))
                 .thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         classSessionService.create("New class", TRAINER_ID, startTime, VALID_DURATION_MINUTES, VALID_CAPACITY);
 
+        // Then
         verify(classSessionRepository)
                 .existsByTrainerIdAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
                         TRAINER_ID,
@@ -154,6 +160,7 @@ class ClassSessionServiceTest {
 
     @Test
     void rejectsCreateWhenActiveSessionOverlapsWithoutSaving() {
+        // Given
         Trainer trainer = trainer();
         Instant startTime = NOW.plus(Duration.ofHours(3));
         Instant endTime = startTime.plus(Duration.ofMinutes(VALID_DURATION_MINUTES));
@@ -167,6 +174,8 @@ class ClassSessionServiceTest {
                 ))
                 .thenReturn(true);
 
+        // When
+        // Then
         assertThatThrownBy(() -> classSessionService.create(
                 "Overlapping class",
                 TRAINER_ID,
@@ -189,6 +198,9 @@ class ClassSessionServiceTest {
 
     @Test
     void rejectsCreateForPastStartWithoutRepositoryCalls() {
+        // Given
+        // When
+        // Then
         assertThatThrownBy(() -> classSessionService.create(
                 "Past class",
                 TRAINER_ID,
@@ -202,6 +214,9 @@ class ClassSessionServiceTest {
 
     @Test
     void rejectsCreateForStartExactlyNowWithoutRepositoryCalls() {
+        // Given
+        // When
+        // Then
         assertThatThrownBy(() -> classSessionService.create(
                 "Current class",
                 TRAINER_ID,
@@ -215,6 +230,9 @@ class ClassSessionServiceTest {
 
     @Test
     void rejectsInvalidCapacityWithoutRepositoryCalls() {
+        // Given
+        // When
+        // Then
         assertThatThrownBy(() -> classSessionService.create(
                 "Invalid capacity",
                 TRAINER_ID,
@@ -228,6 +246,9 @@ class ClassSessionServiceTest {
 
     @Test
     void rejectsDurationBelowMinimumWithoutRepositoryCalls() {
+        // Given
+        // When
+        // Then
         assertThatThrownBy(() -> classSessionService.create(
                 "Short class",
                 TRAINER_ID,
@@ -241,6 +262,9 @@ class ClassSessionServiceTest {
 
     @Test
     void rejectsDurationAboveMaximumWithoutRepositoryCalls() {
+        // Given
+        // When
+        // Then
         assertThatThrownBy(() -> classSessionService.create(
                 "Long class",
                 TRAINER_ID,
@@ -255,6 +279,7 @@ class ClassSessionServiceTest {
     @ParameterizedTest
     @ValueSource(ints = {15, 480})
     void acceptsDurationAndCapacityBoundaries(int durationMinutes) {
+        // Given
         Trainer trainer = trainer();
         Instant startTime = NOW.plus(Duration.ofHours(3));
         Instant endTime = startTime.plus(Duration.ofMinutes(durationMinutes));
@@ -270,8 +295,10 @@ class ClassSessionServiceTest {
         when(classSessionRepository.save(any(ClassSession.class)))
                 .thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         ClassSession result = classSessionService.create("Boundary class", TRAINER_ID, startTime, durationMinutes, 1);
 
+        // Then
         assertThat(result.getDurationMinutes()).isEqualTo(durationMinutes);
         assertThat(result.getCapacity()).isEqualTo(1);
         assertThat(result.getEndTime()).isEqualTo(endTime);
@@ -281,8 +308,11 @@ class ClassSessionServiceTest {
 
     @Test
     void rejectsCreateWhenTrainerDoesNotExistWithoutSaving() {
+        // Given
         when(trainerRepository.findById(TRAINER_ID)).thenReturn(Optional.empty());
 
+        // When
+        // Then
         assertThatThrownBy(() -> classSessionService.create(
                 "No trainer",
                 TRAINER_ID,
@@ -298,6 +328,7 @@ class ClassSessionServiceTest {
 
     @Test
     void updatesScheduledSessionAndExcludesItselfFromOverlapCheck() {
+        // Given
         ClassSession existing = session(SessionStatus.SCHEDULED);
         Trainer trainer = trainer();
         Instant newStart = NOW.plus(Duration.ofHours(5));
@@ -317,6 +348,7 @@ class ClassSessionServiceTest {
         when(classSessionRepository.save(any(ClassSession.class)))
                 .thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         ClassSession result = classSessionService.update(
                 SESSION_ID,
                 "Updated class",
@@ -326,6 +358,7 @@ class ClassSessionServiceTest {
                 VALID_CAPACITY
         );
 
+        // Then
         assertThat(result.getName()).isEqualTo("Updated class");
         assertThat(result.getTrainer()).isSameAs(trainer);
         assertThat(result.getStartTime()).isEqualTo(newStart);
@@ -348,11 +381,14 @@ class ClassSessionServiceTest {
 
     @Test
     void rejectsUpdateWithCapacityBelowActiveEnrollmentsWithoutChangingSession() {
+        // Given
         ClassSession existing = session(SessionStatus.SCHEDULED);
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(existing));
         when(trainerRepository.findById(TRAINER_ID)).thenReturn(Optional.of(trainer()));
         when(enrollmentRepository.countBySessionIdAndStatus(SESSION_ID, EnrollmentStatus.ACTIVE)).thenReturn(3L);
 
+        // When
+        // Then
         assertThatThrownBy(() -> classSessionService.update(
                 SESSION_ID,
                 "Updated class",
@@ -382,9 +418,12 @@ class ClassSessionServiceTest {
     @ParameterizedTest
     @EnumSource(value = SessionStatus.class, names = {"COMPLETED", "CANCELLED"})
     void rejectsUpdateWhenSessionIsNotScheduledWithoutFurtherWork(SessionStatus status) {
+        // Given
         ClassSession existing = session(status);
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(existing));
 
+        // When
+        // Then
         assertThatThrownBy(() -> classSessionService.update(
                 SESSION_ID,
                 "Updated class",
@@ -401,12 +440,15 @@ class ClassSessionServiceTest {
     @ParameterizedTest
     @EnumSource(SessionStatus.class)
     void completionTransitionMatrixOnlyAllowsScheduled(SessionStatus status) {
+        // Given
         ClassSession existing = session(status);
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(existing));
 
         if (status == SessionStatus.SCHEDULED) {
             when(classSessionRepository.save(any(ClassSession.class)))
                     .thenAnswer(MockitoSaveHelper.returnsArgument());
+            // When
+            // Then
             assertThat(classSessionService.complete(SESSION_ID).getStatus()).isEqualTo(SessionStatus.COMPLETED);
             verify(classSessionRepository).save(any(ClassSession.class));
         } else {
@@ -422,6 +464,7 @@ class ClassSessionServiceTest {
     @ParameterizedTest
     @EnumSource(SessionStatus.class)
     void cancellationTransitionMatrixOnlyAllowsScheduled(SessionStatus status) {
+        // Given
         ClassSession existing = session(status);
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(existing));
         if (status == SessionStatus.SCHEDULED) {
@@ -431,6 +474,8 @@ class ClassSessionServiceTest {
         if (status == SessionStatus.SCHEDULED) {
             when(classSessionRepository.save(any(ClassSession.class)))
                     .thenAnswer(MockitoSaveHelper.returnsArgument());
+            // When
+            // Then
             assertThat(classSessionService.cancel(SESSION_ID).getStatus()).isEqualTo(SessionStatus.CANCELLED);
             verify(enrollmentRepository).findAllBySessionId(SESSION_ID);
             verify(enrollmentRepository).saveAll(anyList());
@@ -447,6 +492,7 @@ class ClassSessionServiceTest {
 
     @Test
     void cancelMovesEveryActiveEnrollmentToCancelled() {
+        // Given
         ClassSession existing = session(SessionStatus.SCHEDULED);
         Enrollment activeOne = activeEnrollment(existing, MEMBER_ID, "one");
         Enrollment activeTwo = activeEnrollment(existing, SECOND_MEMBER_ID, "two");
@@ -457,8 +503,10 @@ class ClassSessionServiceTest {
                 .thenAnswer(MockitoSaveHelper.returnsArgument());
         when(enrollmentRepository.saveAll(anyList())).thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         ClassSession cancelled = classSessionService.cancel(SESSION_ID);
 
+        // Then
         assertThat(cancelled.getStatus()).isEqualTo(SessionStatus.CANCELLED);
         assertThat(existing.getStatus()).isEqualTo(SessionStatus.SCHEDULED);
         assertThat(activeOne.getStatus()).isEqualTo(EnrollmentStatus.ACTIVE);
@@ -478,10 +526,13 @@ class ClassSessionServiceTest {
 
     @Test
     void preventsSessionDeleteWhenAnyEnrollmentExists() {
+        // Given
         ClassSession existing = session(SessionStatus.CANCELLED);
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(existing));
         when(enrollmentRepository.existsBySessionId(SESSION_ID)).thenReturn(true);
 
+        // When
+        // Then
         assertThatThrownBy(() -> classSessionService.delete(SESSION_ID))
                 .isInstanceOf(BusinessRuleViolationException.class);
 
@@ -493,12 +544,15 @@ class ClassSessionServiceTest {
 
     @Test
     void deletesSessionWhenNoEnrollmentsExist() {
+        // Given
         ClassSession existing = session(SessionStatus.COMPLETED);
         when(classSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(existing));
         when(enrollmentRepository.existsBySessionId(SESSION_ID)).thenReturn(false);
 
+        // When
         classSessionService.delete(SESSION_ID);
 
+        // Then
         verify(classSessionRepository).findById(SESSION_ID);
         verify(enrollmentRepository).existsBySessionId(SESSION_ID);
         verify(classSessionRepository).delete(existing);

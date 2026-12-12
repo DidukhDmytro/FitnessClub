@@ -55,37 +55,49 @@ class PersistenceConstraintsIT {
 
     @Test
     void trainerEmailMustBeUnique() {
+        // Given
         String email = trainerEmail("trainer");
         trainerRepository.saveAndFlush(trainerWithEmail(email));
 
+        // When
+        // Then
         assertThatThrownBy(() -> trainerRepository.saveAndFlush(trainerWithEmail(email)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void memberEmailMustBeUnique() {
+        // Given
         String email = memberEmail("member");
         memberRepository.saveAndFlush(memberWithEmail(email));
 
+        // When
+        // Then
         assertThatThrownBy(() -> memberRepository.saveAndFlush(memberWithEmail(email)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void enrollmentSessionAndMemberPairMustBeUnique() {
+        // Given
         Trainer trainer = trainerRepository.saveAndFlush(trainer("unique-enrollment"));
         Member member = memberRepository.saveAndFlush(member("unique-enrollment"));
         ClassSession session = persistSession(trainer, SESSION_START, SESSION_END, 2, SessionStatus.SCHEDULED);
         persistEnrollment(session, member, EnrollmentStatus.ACTIVE);
 
+        // When
+        // Then
         assertThatThrownBy(() -> persistEnrollment(session, member, EnrollmentStatus.CANCELLED))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void classSessionTrainerForeignKeyIsEnforced() {
+        // Given
         UUID missingTrainerId = UUID.randomUUID();
         Trainer missingTrainer = trainerRepository.getReferenceById(missingTrainerId);
+        // When
+        // Then
         assertThatThrownBy(() -> persistSession(
                 missingTrainer,
                 SESSION_START,
@@ -97,18 +109,24 @@ class PersistenceConstraintsIT {
 
     @Test
     void enrollmentSessionAndMemberForeignKeysAreEnforced() {
+        // Given
         Trainer trainer = trainerRepository.saveAndFlush(trainer("enrollment-fk"));
         ClassSession session = persistSession(trainer, SESSION_START, SESSION_END, 2, SessionStatus.SCHEDULED);
 
         Member missingMember = memberRepository.getReferenceById(UUID.randomUUID());
+        // When
+        // Then
         assertThatThrownBy(() -> persistEnrollment(session, missingMember, EnrollmentStatus.ACTIVE))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void sessionCapacityCheckConstraintIsEnforced() {
+        // Given
         Trainer trainer = trainerRepository.saveAndFlush(trainer("capacity-check"));
 
+        // When
+        // Then
         assertThatThrownBy(() -> persistSession(
                 trainer,
                 SESSION_START,
@@ -120,8 +138,11 @@ class PersistenceConstraintsIT {
 
     @Test
     void sessionDurationCheckConstraintIsEnforced() {
+        // Given
         Trainer trainer = trainerRepository.saveAndFlush(trainer("duration-check"));
 
+        // When
+        // Then
         assertThatThrownBy(() -> persistSessionWithDuration(
                 trainer,
                 SESSION_START,
@@ -134,17 +155,23 @@ class PersistenceConstraintsIT {
 
     @Test
     void sessionStatusCheckConstraintIsEnforced() {
+        // Given
         Trainer trainer = trainerRepository.saveAndFlush(trainer("status-check"));
 
+        // When
+        // Then
         assertThatThrownBy(() -> insertSessionWithInvalidStatus(trainer.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void exclusionConstraintRejectsOverlappingNonCancelledSessionForSameTrainer() {
+        // Given
         Trainer trainer = trainerRepository.saveAndFlush(trainer("overlap"));
         persistSession(trainer, SESSION_START, SESSION_END, 8, SessionStatus.SCHEDULED);
 
+        // When
+        // Then
         assertThatThrownBy(() -> persistSession(
                 trainer,
                 SESSION_START.plusSeconds(30 * 60),
@@ -156,6 +183,8 @@ class PersistenceConstraintsIT {
 
     @Test
     void exclusionConstraintAllowsBackToBackOtherTrainerAndCancelledSessions() {
+        // Given
+        // When
         Trainer trainer = trainerRepository.saveAndFlush(trainer("allowed-a"));
         Trainer otherTrainer = trainerRepository.saveAndFlush(trainer("allowed-b"));
         persistSession(trainer, SESSION_START, SESSION_END, 8, SessionStatus.SCHEDULED);
@@ -182,6 +211,7 @@ class PersistenceConstraintsIT {
                 SessionStatus.CANCELLED
         );
 
+        // Then
         assertThat(classSessionRepository.findAllById(List.of(
                 backToBack.getId(),
                 otherTrainerOverlap.getId(),
@@ -191,6 +221,8 @@ class PersistenceConstraintsIT {
 
     @Test
     void overlapCountAndTrainerWorkloadQueriesReturnExpectedRows() {
+        // Given
+        // When
         Trainer trainer = trainerRepository.saveAndFlush(trainer("aggregation"));
         Member firstMember = memberRepository.saveAndFlush(member("aggregation-one"));
         Member secondMember = memberRepository.saveAndFlush(member("aggregation-two"));
@@ -209,6 +241,7 @@ class PersistenceConstraintsIT {
         entityManager.flush();
         entityManager.clear();
 
+        // Then
         assertThat(classSessionRepository
                 .existsByTrainerIdAndStatusNotAndStartTimeLessThanAndEndTimeGreaterThan(
                         trainer.getId(),

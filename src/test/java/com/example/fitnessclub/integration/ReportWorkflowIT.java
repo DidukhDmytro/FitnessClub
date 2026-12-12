@@ -58,6 +58,7 @@ class ReportWorkflowIT extends IntegrationTest {
 
     @Test
     void requestReturnsBeforeCalculationAndPersistsCorrectWorkloadResult() {
+        // Given
         Trainer trainer = createTrainer();
         var scheduledMember = createMember();
         var completedMemberOne = createMember();
@@ -65,6 +66,7 @@ class ReportWorkflowIT extends IntegrationTest {
         var cancelledMember = createMember();
 
         ClassSession scheduled = createSession(trainer, SCHEDULED_START, 2);
+        // When
         enrollmentService.enroll(scheduled.getId(), scheduledMember.getId());
 
         ClassSession completed = createSession(trainer, COMPLETED_START, 4);
@@ -80,6 +82,7 @@ class ReportWorkflowIT extends IntegrationTest {
         ReportTask task = reportTaskService.requestTrainerWorkload(REPORT_FROM, REPORT_TO);
         Duration requestDuration = Duration.ofNanos(System.nanoTime() - requestStartedAt);
 
+        // Then
         assertThat(requestDuration).isLessThan(REPORT_DELAY);
         assertThat(reportTaskService.get(task.getId()).getStatus())
                 .isIn(ReportStatus.PENDING, ReportStatus.RUNNING);
@@ -105,12 +108,15 @@ class ReportWorkflowIT extends IntegrationTest {
 
     @Test
     void persistsFailedStatusAndSafeErrorWhenCalculatorThrows() {
+        // Given
         doThrow(new IllegalStateException("Injected calculation failure"))
                 .when(calculator)
                 .calculate(any(LocalDate.class), any(LocalDate.class));
 
+        // When
         ReportTask task = reportTaskService.requestTrainerWorkload(REPORT_FROM, REPORT_TO);
 
+        // Then
         await()
                 .pollInterval(POLL_INTERVAL)
                 .atMost(REPORT_WAIT_TIMEOUT)

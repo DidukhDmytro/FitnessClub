@@ -49,8 +49,10 @@ class SessionLifecycleIT extends IntegrationTest {
 
     @Test
     void createsUpdatesEnrollsAndCompletesSession() {
+        // Given
         Trainer trainer = createTrainer();
         var member = createMember();
+        // When
         ClassSession session = classSessionService.create(
                 "Initial session",
                 trainer.getId(),
@@ -71,6 +73,7 @@ class SessionLifecycleIT extends IntegrationTest {
         var enrollment = enrollmentService.enroll(updated.getId(), member.getId());
         ClassSession completed = classSessionService.complete(updated.getId());
 
+        // Then
         assertThat(updated.getEndTime()).isEqualTo(updatedStart.plus(Duration.ofMinutes(SESSION_DURATION_MINUTES)));
         assertThat(completed.getStatus()).isEqualTo(SessionStatus.COMPLETED);
         assertThat(enrollmentRepository.findById(enrollment.getId()))
@@ -85,12 +88,15 @@ class SessionLifecycleIT extends IntegrationTest {
 
     @Test
     void enrollsUpToCapacityAndLeavesDatabaseUnchangedAfterRejection() {
+        // Given
         Trainer trainer = createTrainer();
         var firstMember = createMember();
         var secondMember = createMember();
         ClassSession session = createSession(trainer, SESSION_START, 1);
+        // When
         enrollmentService.enroll(session.getId(), firstMember.getId());
 
+        // Then
         assertThatThrownBy(() -> enrollmentService.enroll(session.getId(), secondMember.getId()))
                 .isInstanceOf(BusinessRuleViolationException.class);
 
@@ -101,10 +107,13 @@ class SessionLifecycleIT extends IntegrationTest {
 
     @Test
     void closedEnrollmentWindowDoesNotChangeDatabaseState() {
+        // Given
         Trainer trainer = createTrainer();
         var member = createMember();
         ClassSession session = createSession(trainer, FIXED_NOW.plus(Duration.ofMinutes(119)), 2);
 
+        // When
+        // Then
         assertThatThrownBy(() -> enrollmentService.enroll(session.getId(), member.getId()))
                 .isInstanceOf(BusinessRuleViolationException.class);
 
@@ -114,10 +123,13 @@ class SessionLifecycleIT extends IntegrationTest {
 
     @Test
     void forbiddenTransitionLeavesPersistedStatusUnchanged() {
+        // Given
         Trainer trainer = createTrainer();
         ClassSession session = createSession(trainer, SESSION_START, 2);
+        // When
         classSessionService.complete(session.getId());
 
+        // Then
         assertThatThrownBy(() -> classSessionService.cancel(session.getId()))
                 .isInstanceOf(InvalidStateTransitionException.class);
 
@@ -129,15 +141,18 @@ class SessionLifecycleIT extends IntegrationTest {
 
     @Test
     void cancellationMarksEveryActiveEnrollmentCancelled() {
+        // Given
         Trainer trainer = createTrainer();
         var firstMember = createMember();
         var secondMember = createMember();
         ClassSession session = createSession(trainer, SESSION_START, 2);
+        // When
         enrollmentService.enroll(session.getId(), firstMember.getId());
         enrollmentService.enroll(session.getId(), secondMember.getId());
 
         classSessionService.cancel(session.getId());
 
+        // Then
         assertThat(classSessionRepository.findById(session.getId()))
                 .get()
                 .extracting(ClassSession::getStatus)
@@ -150,11 +165,14 @@ class SessionLifecycleIT extends IntegrationTest {
 
     @Test
     void rejectedDeletesWithDependantsLeaveEntitiesAndRelationsPersisted() {
+        // Given
         Trainer trainer = createTrainer();
         var member = createMember();
         ClassSession session = createSession(trainer, SESSION_START, 1);
+        // When
         enrollmentService.enroll(session.getId(), member.getId());
 
+        // Then
         assertThatThrownBy(() -> classSessionService.delete(session.getId()))
                 .isInstanceOf(BusinessRuleViolationException.class);
         assertThat(classSessionRepository.findById(session.getId())).isPresent();

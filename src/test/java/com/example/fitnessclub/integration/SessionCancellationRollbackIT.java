@@ -42,7 +42,9 @@ class SessionCancellationRollbackIT extends IntegrationTest {
 
     @Test
     void rollsBackSessionAndEnrollmentChangesWhenCancellationFailsMidTransaction() {
+        // Given
         String identity = UUID.randomUUID().toString();
+        // When
         Trainer trainer = trainerService.create("Trainer " + identity, identity + "@example.com", null);
         var member = memberService.create("Member " + identity, "member-" + identity + "@example.com", null);
         ClassSession session = classSessionService.create(
@@ -57,6 +59,7 @@ class SessionCancellationRollbackIT extends IntegrationTest {
                 .when(enrollmentRepository)
                 .findAllBySessionId(session.getId());
 
+        // Then
         assertThatThrownBy(() -> classSessionService.cancel(session.getId()))
                 .isInstanceOf(IllegalStateException.class);
 

@@ -40,6 +40,7 @@ class ReportExecutorRejectionIT extends IntegrationTest {
 
     @Test
     void rejectedReportSubmissionIsPersistedAsFailed() throws Exception {
+        // Given
         CountDownLatch firstCalculationStarted = new CountDownLatch(1);
         CountDownLatch releaseFirstCalculation = new CountDownLatch(1);
         doAnswer(invocation -> delayFirstCalculation(
@@ -48,8 +49,10 @@ class ReportExecutorRejectionIT extends IntegrationTest {
                 releaseFirstCalculation
         )).when(calculator).calculate(any(LocalDate.class), any(LocalDate.class));
 
+        // When
         ReportTask firstTask = reportTaskService.requestTrainerWorkload(REPORT_FROM, REPORT_TO);
         try {
+            // Then
             assertThat(firstCalculationStarted.await(WAIT_TIMEOUT.toSeconds(), TimeUnit.SECONDS)).isTrue();
 
             ReportTask rejectedTask = reportTaskService.requestTrainerWorkload(REPORT_FROM, REPORT_TO);

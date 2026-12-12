@@ -20,9 +20,12 @@ class WebErrorHandlingE2EIT {
 
     @Test
     void invalidPaginationReturnsBadRequestProblemDetail() {
+        // Given
+        // When
         restTestClient.get()
                 .uri("/api/trainers?page=-1")
                 .exchange()
+                // Then
                 .expectStatus().isBadRequest()
                 .expectBody()
                 .jsonPath("$.title").isEqualTo(ApiMessages.BAD_REQUEST_TITLE)
@@ -36,9 +39,12 @@ class WebErrorHandlingE2EIT {
 
     @Test
     void sortableTrainerPageUsesPageResponseDto() {
+        // Given
+        // When
         restTestClient.get()
                 .uri("/api/trainers?sort=fullName,desc")
                 .exchange()
+                // Then
                 .expectStatus().isOk()
                 .expectBody()
                 .jsonPath("$.page").isEqualTo(0)
@@ -48,14 +54,19 @@ class WebErrorHandlingE2EIT {
 
     @Test
     void invalidSortReturnsBadRequest() {
+        // Given
+        // When
         restTestClient.get()
                 .uri("/api/trainers?sort=email,sideways")
                 .exchange()
+                // Then
                 .expectStatus().isBadRequest();
     }
 
     @Test
     void invalidTrainerRequestReturnsFieldErrors() {
+        // Given
+        // When
         restTestClient.post()
                 .uri("/api/trainers")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -66,6 +77,7 @@ class WebErrorHandlingE2EIT {
                         }
                         """)
                 .exchange()
+                // Then
                 .expectStatus().isBadRequest()
                 .expectBody()
                 .jsonPath("$.title").isEqualTo(ApiMessages.VALIDATION_TITLE)
@@ -74,11 +86,14 @@ class WebErrorHandlingE2EIT {
 
     @Test
     void malformedJsonAndQueryTypeMismatchReturnBadRequest() {
+        // Given
+        // When
         restTestClient.post()
                 .uri("/api/trainers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("{")
                 .exchange()
+                // Then
                 .expectStatus().isBadRequest();
 
         restTestClient.get()
@@ -89,9 +104,12 @@ class WebErrorHandlingE2EIT {
 
     @Test
     void unknownRouteReturnsNotFoundProblemDetail() {
+        // Given
+        // When
         restTestClient.get()
                 .uri("/api/unknown")
                 .exchange()
+                // Then
                 .expectStatus().isNotFound()
                 .expectBody()
                 .jsonPath("$.title").isEqualTo(ApiMessages.NOT_FOUND_TITLE);

@@ -45,11 +45,14 @@ class MemberServiceTest {
 
     @Test
     void createsMemberWhenEmailIsUnique() {
+        // Given
         when(memberRepository.existsByEmail(EMAIL)).thenReturn(false);
         when(memberRepository.save(any(Member.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         Member result = memberService.create("Member One", EMAIL, "+123456789");
 
+        // Then
         assertThat(result.getFullName()).isEqualTo("Member One");
         assertThat(result.getEmail()).isEqualTo(EMAIL);
         assertThat(result.getPhone()).isEqualTo("+123456789");
@@ -60,8 +63,11 @@ class MemberServiceTest {
 
     @Test
     void rejectsDuplicateMemberEmailWithoutSaving() {
+        // Given
         when(memberRepository.existsByEmail(EMAIL)).thenReturn(true);
 
+        // When
+        // Then
         assertThatThrownBy(() -> memberService.create("Member One", EMAIL, null))
                 .isInstanceOf(EntityAlreadyExistsException.class);
 
@@ -72,12 +78,15 @@ class MemberServiceTest {
 
     @Test
     void updatesMemberWithoutEmailQueryWhenEmailIsUnchanged() {
+        // Given
         Member existing = member(EMAIL);
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(existing));
         when(memberRepository.save(any(Member.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         Member result = memberService.update(MEMBER_ID, "Updated", EMAIL, "555-0100");
 
+        // Then
         assertThat(result).isNotSameAs(existing);
         assertThat(result.getFullName()).isEqualTo("Updated");
         assertThat(result.getPhone()).isEqualTo("555-0100");
@@ -90,13 +99,16 @@ class MemberServiceTest {
 
     @Test
     void updatesMemberWhenNewEmailIsUnique() {
+        // Given
         Member existing = member(EMAIL);
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(existing));
         when(memberRepository.existsByEmail(OTHER_EMAIL)).thenReturn(false);
         when(memberRepository.save(any(Member.class))).thenAnswer(MockitoSaveHelper.returnsArgument());
 
+        // When
         Member result = memberService.update(MEMBER_ID, "Updated", OTHER_EMAIL, null);
 
+        // Then
         assertThat(result.getEmail()).isEqualTo(OTHER_EMAIL);
         assertThat(result.getPhone()).isNull();
         verify(memberRepository).findById(MEMBER_ID);
@@ -107,10 +119,13 @@ class MemberServiceTest {
 
     @Test
     void rejectsMemberEmailCollisionWithoutMutatingOrSaving() {
+        // Given
         Member existing = member(EMAIL);
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(existing));
         when(memberRepository.existsByEmail(OTHER_EMAIL)).thenReturn(true);
 
+        // When
+        // Then
         assertThatThrownBy(() -> memberService.update(MEMBER_ID, "Updated", OTHER_EMAIL, null))
                 .isInstanceOf(EntityAlreadyExistsException.class);
 
@@ -124,10 +139,13 @@ class MemberServiceTest {
 
     @Test
     void preventsMemberDeleteWhileEnrollmentsExist() {
+        // Given
         Member existing = member(EMAIL);
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(existing));
         when(enrollmentRepository.existsByMemberId(MEMBER_ID)).thenReturn(true);
 
+        // When
+        // Then
         assertThatThrownBy(() -> memberService.delete(MEMBER_ID))
                 .isInstanceOf(BusinessRuleViolationException.class);
 
@@ -139,12 +157,15 @@ class MemberServiceTest {
 
     @Test
     void deletesMemberWithoutEnrollments() {
+        // Given
         Member existing = member(EMAIL);
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(existing));
         when(enrollmentRepository.existsByMemberId(MEMBER_ID)).thenReturn(false);
 
+        // When
         memberService.delete(MEMBER_ID);
 
+        // Then
         verify(memberRepository).findById(MEMBER_ID);
         verify(enrollmentRepository).existsByMemberId(MEMBER_ID);
         verify(memberRepository).delete(existing);
@@ -153,8 +174,11 @@ class MemberServiceTest {
 
     @Test
     void returnsNotFoundForUnknownMember() {
+        // Given
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.empty());
 
+        // When
+        // Then
         assertThatThrownBy(() -> memberService.get(MEMBER_ID)).isInstanceOf(EntityNotFoundException.class);
 
         verify(memberRepository).findById(MEMBER_ID);

@@ -37,6 +37,9 @@ class RequestDtoValidationTest {
 
     @Test
     void acceptsValidTrainerMemberEnrollmentAndReportRequests() {
+        // Given
+        // When
+        // Then
         assertThat(validator.validate(new TrainerRequestDto("Trainer", VALID_EMAIL, "Strength"))).isEmpty();
         assertThat(validator.validate(new MemberRequestDto("Member", VALID_EMAIL, "555-0100"))).isEmpty();
         assertThat(validator.validate(new EnrollmentRequestDto(ID))).isEmpty();
@@ -48,6 +51,9 @@ class RequestDtoValidationTest {
 
     @Test
     void rejectsBlankNamesMalformedEmailsAndNullEnrollmentMember() {
+        // Given
+        // When
+        // Then
         assertThat(paths(new TrainerRequestDto(" ", "invalid-email", null)))
                 .contains("fullName", "email");
         assertThat(paths(new MemberRequestDto("", "invalid-email", null)))
@@ -57,6 +63,9 @@ class RequestDtoValidationTest {
 
     @Test
     void enforcesTextLengthLimits() {
+        // Given
+        // When
+        // Then
         assertThat(paths(new TrainerRequestDto(
                 "T".repeat(ApiLimits.FULL_NAME_MAX_LENGTH + 1),
                 VALID_EMAIL,
@@ -76,6 +85,7 @@ class RequestDtoValidationTest {
 
     @Test
     void createSessionRequiresFutureStartAndBoundedDurationAndCapacity() {
+        // Given
         ClassSessionCreateRequestDto valid = new ClassSessionCreateRequestDto(
                 "Training",
                 ID,
@@ -83,6 +93,8 @@ class RequestDtoValidationTest {
                 ApiLimits.MIN_SESSION_DURATION_MINUTES,
                 ApiLimits.MIN_SESSION_CAPACITY
         );
+        // When
+        // Then
         assertThat(validator.validate(valid)).isEmpty();
 
         assertThat(paths(new ClassSessionCreateRequestDto(
@@ -104,6 +116,7 @@ class RequestDtoValidationTest {
 
     @Test
     void updateSessionDoesNotRequireFutureStartButEnforcesDurationAndCapacity() {
+        // Given
         ClassSessionUpdateRequestDto valid = new ClassSessionUpdateRequestDto(
                 "Training",
                 ID,
@@ -111,6 +124,8 @@ class RequestDtoValidationTest {
                 ApiLimits.MAX_SESSION_DURATION_MINUTES,
                 ApiLimits.MIN_SESSION_CAPACITY
         );
+        // When
+        // Then
         assertThat(validator.validate(valid)).isEmpty();
 
         assertThat(paths(new ClassSessionUpdateRequestDto(
@@ -124,6 +139,9 @@ class RequestDtoValidationTest {
 
     @Test
     void reportRequestRequiresBothDates() {
+        // Given
+        // When
+        // Then
         assertThat(paths(new TrainerWorkloadRequestDto(null, null))).contains("from", "to");
     }
 

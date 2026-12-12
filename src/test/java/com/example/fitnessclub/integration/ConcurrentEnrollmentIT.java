@@ -46,12 +46,14 @@ class ConcurrentEnrollmentIT extends IntegrationTest {
 
     @Test
     void concurrentEnrollmentsNeverExceedSessionCapacity() throws Exception {
+        // Given
         Trainer trainer = createTrainer();
         ExecutorService executor = Executors.newFixedThreadPool(2);
         try {
             for (int iteration = 0; iteration < RACE_ITERATIONS; iteration++) {
                 var firstMember = createMember();
                 var secondMember = createMember();
+                // When
                 ClassSession session = classSessionService.create(
                         "Concurrent session " + UUID.randomUUID(),
                         trainer.getId(),
@@ -69,6 +71,7 @@ class ConcurrentEnrollmentIT extends IntegrationTest {
                         () -> enrollAfterStart(session.getId(), secondMember.getId(), ready, start)
                 );
 
+                // Then
                 assertThat(ready.await(TASK_TIMEOUT.toSeconds(), TimeUnit.SECONDS)).isTrue();
                 start.countDown();
                 RuntimeException firstFailure = firstAttempt.get(TASK_TIMEOUT.toSeconds(), TimeUnit.SECONDS);

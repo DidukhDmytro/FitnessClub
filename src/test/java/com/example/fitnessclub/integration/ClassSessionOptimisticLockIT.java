@@ -31,7 +31,9 @@ class ClassSessionOptimisticLockIT extends IntegrationTest {
 
     @Test
     void staleClassSessionUpdateFailsOptimisticLockAndKeepsWinner() {
+        // Given
         String identity = UUID.randomUUID().toString();
+        // When
         Trainer trainer = trainerService.create("Trainer " + identity, identity + "@example.com", null);
         ClassSession created = classSessionService.create(
                 "Original " + identity,
@@ -68,6 +70,7 @@ class ClassSessionOptimisticLockIT extends IntegrationTest {
                 staleRead.getVersion()
         );
 
+        // Then
         assertThatThrownBy(() -> classSessionRepository.saveAndFlush(staleUpdate))
                 .isInstanceOf(OptimisticLockingFailureException.class);
 

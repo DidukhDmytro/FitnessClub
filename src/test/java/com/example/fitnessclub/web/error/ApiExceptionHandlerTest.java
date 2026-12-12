@@ -47,7 +47,10 @@ class ApiExceptionHandlerTest {
 
     @Test
     void mapsNotFoundTo404ProblemDetail() throws Exception {
+        // Given
+        // When
         mockMvc.perform(get("/test/not-found"))
+                // Then
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value(ApiMessages.NOT_FOUND_TITLE))
                 .andExpect(jsonPath("$.detail").isNotEmpty());
@@ -55,7 +58,10 @@ class ApiExceptionHandlerTest {
 
     @Test
     void mapsBusinessAndUniquenessExceptionsTo409() throws Exception {
+        // Given
+        // When
         mockMvc.perform(get("/test/business"))
+                // Then
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value(ApiMessages.CONFLICT_TITLE))
                 .andExpect(jsonPath("$.detail").value("Rule violation"));
@@ -67,8 +73,11 @@ class ApiExceptionHandlerTest {
 
     @Test
     void mapsDatabaseAndOptimisticLockConflictsWithoutLeakingDetails() throws Exception {
+        // Given
         for (String path : new String[]{"integrity", "optimistic", "jpa-optimistic"}) {
+            // When
             String response = mockMvc.perform(get("/test/" + path))
+                    // Then
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.title").value(ApiMessages.CONFLICT_TITLE))
                     .andExpect(jsonPath("$.detail").value(ApiMessages.DATA_CONFLICT_DETAIL))
@@ -80,7 +89,10 @@ class ApiExceptionHandlerTest {
 
     @Test
     void mapsInvalidArgumentsAndPaginationTo400() throws Exception {
+        // Given
+        // When
         mockMvc.perform(get("/test/invalid-argument"))
+                // Then
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value(ApiMessages.INVALID_ARGUMENT_TITLE))
                 .andExpect(jsonPath("$.detail").value("Invalid period"));
@@ -93,9 +105,12 @@ class ApiExceptionHandlerTest {
 
     @Test
     void includesFieldErrorsForBeanValidationFailures() throws Exception {
+        // Given
+        // When
         mockMvc.perform(post("/test/validation")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
+                // Then
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value(ApiMessages.VALIDATION_TITLE))
                 .andExpect(jsonPath("$.detail").value(ApiMessages.VALIDATION_FAILED))
@@ -105,7 +120,10 @@ class ApiExceptionHandlerTest {
 
     @Test
     void includesConstraintViolationsAsValidationErrors() throws Exception {
+        // Given
+        // When
         mockMvc.perform(get("/test/constraint-violation"))
+                // Then
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value(ApiMessages.VALIDATION_TITLE))
                 .andExpect(jsonPath("$.detail").value(ApiMessages.VALIDATION_FAILED))
@@ -114,7 +132,10 @@ class ApiExceptionHandlerTest {
 
     @Test
     void mapsMalformedJsonAndTypeMismatchToSanitized400() throws Exception {
+        // Given
+        // When
         mockMvc.perform(get("/test/malformed-json"))
+                // Then
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value(ApiMessages.BAD_REQUEST_TITLE))
                 .andExpect(jsonPath("$.detail").value(ApiMessages.BAD_REQUEST_DETAIL));
@@ -127,14 +148,20 @@ class ApiExceptionHandlerTest {
 
     @Test
     void mapsUnknownRoutesTo404() throws Exception {
+        // Given
+        // When
         mockMvc.perform(get("/test/unknown"))
+                // Then
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value(ApiMessages.NOT_FOUND_TITLE));
     }
 
     @Test
     void sanitizesUnexpectedServerErrors() throws Exception {
+        // Given
+        // When
         String response = mockMvc.perform(get("/test/unexpected"))
+                // Then
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.title").value(ApiMessages.INTERNAL_SERVER_ERROR_TITLE))
                 .andExpect(jsonPath("$.detail").value(ApiMessages.INVALID_SERVER_ERROR_DETAIL))

@@ -41,18 +41,24 @@ class ReportMapperTest {
 
     @Test
     void mapsAcceptedResponse() {
+        // Given
         ReportTask task = task(ReportStatus.PENDING);
 
+        // When
+        // Then
         assertThat(reportMapper.toAcceptedResponse(task))
                 .isEqualTo(new ReportTaskAcceptedResponseDto(TASK_ID, ReportStatus.PENDING));
     }
 
     @Test
     void mapsDoneTaskResultToTypedRows() {
+        // Given
         ReportTask task = task(ReportStatus.DONE);
 
+        // When
         ReportTaskResponseDto response = reportMapper.toResponse(task);
 
+        // Then
         assertThat(response.id()).isEqualTo(TASK_ID);
         assertThat(response.status()).isEqualTo(ReportStatus.DONE);
         assertThat(response.createdAt()).isEqualTo(CREATED_AT);
@@ -73,20 +79,26 @@ class ReportMapperTest {
 
     @Test
     void omitsResultUntilTaskIsDone() {
+        // Given
         ReportTask task = task(ReportStatus.RUNNING);
 
+        // When
         ReportTaskResponseDto response = reportMapper.toResponse(task);
 
+        // Then
         assertThat(response.result()).isNull();
         assertThat(response.error()).isNull();
     }
 
     @Test
     void mapsFailureMessageOnlyForFailedTask() {
+        // Given
         ReportTask task = task(ReportStatus.FAILED);
 
+        // When
         ReportTaskResponseDto response = reportMapper.toResponse(task);
 
+        // Then
         assertThat(response.result()).isNull();
         assertThat(response.error()).isEqualTo("Report failed");
     }

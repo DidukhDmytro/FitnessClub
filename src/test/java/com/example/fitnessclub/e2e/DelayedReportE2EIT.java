@@ -52,12 +52,14 @@ class DelayedReportE2EIT {
 
     @Test
     void acceptsReportBeforeCalculationAndReturnsPersistedTypedResult() {
+        // Given
         String identity = UUID.randomUUID().toString();
         TrainerResponseDto trainer = createTrainer(identity);
         MemberResponseDto member = createMember(identity);
         LocalDate reportDate = LocalDate.now(ZoneOffset.UTC).plusDays(7);
         Instant sessionStart = reportDate.atTime(LocalTime.of(10, 0)).toInstant(ZoneOffset.UTC);
 
+        // When
         ClassSessionResponseDto session = restTestClient.post()
                 .uri("/api/sessions")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -69,6 +71,7 @@ class DelayedReportE2EIT {
                         2
                 ))
                 .exchange()
+                // Then
                 .expectStatus().isCreated()
                 .expectBody(ClassSessionResponseDto.class)
                 .returnResult()
@@ -138,9 +141,12 @@ class DelayedReportE2EIT {
 
     @Test
     void unknownReportReturns404AndInvalidPeriodReturns400ProblemDetail() {
+        // Given
+        // When
         ProblemDetail unknown = restTestClient.get()
                 .uri("/api/reports/{id}", UUID.randomUUID())
                 .exchange()
+                // Then
                 .expectStatus().isNotFound()
                 .expectBody(ProblemDetail.class)
                 .returnResult()
