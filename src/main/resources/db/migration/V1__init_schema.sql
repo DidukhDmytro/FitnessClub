@@ -1,4 +1,4 @@
-CREATE TABLE trainers
+CREATE TABLE IF NOT EXISTS trainers
 (
     id             UUID         PRIMARY KEY,
     full_name      VARCHAR(255) NOT NULL,
@@ -7,7 +7,7 @@ CREATE TABLE trainers
     version        BIGINT       NOT NULL DEFAULT 0
 );
 
-CREATE TABLE members
+CREATE TABLE IF NOT EXISTS members
 (
     id      UUID         PRIMARY KEY,
     full_name VARCHAR(255) NOT NULL,
@@ -16,7 +16,7 @@ CREATE TABLE members
     version BIGINT       NOT NULL DEFAULT 0
 );
 
-CREATE TABLE class_sessions
+CREATE TABLE IF NOT EXISTS class_sessions
 (
     id               UUID         PRIMARY KEY,
     name             VARCHAR(255) NOT NULL,
@@ -29,7 +29,7 @@ CREATE TABLE class_sessions
     version          BIGINT       NOT NULL DEFAULT 0
 );
 
-CREATE TABLE enrollments
+CREATE TABLE IF NOT EXISTS enrollments
 (
     id          UUID        PRIMARY KEY,
     session_id  UUID        NOT NULL REFERENCES class_sessions (id),
@@ -39,9 +39,9 @@ CREATE TABLE enrollments
     CONSTRAINT uq_enrollments_session_member UNIQUE (session_id, member_id)
 );
 
-CREATE INDEX idx_class_sessions_trainer_start_time
+CREATE INDEX IF NOT EXISTS idx_class_sessions_trainer_start_time
     ON class_sessions (trainer_id, start_time);
-CREATE INDEX idx_enrollments_session_id
+CREATE INDEX IF NOT EXISTS idx_enrollments_session_id
     ON enrollments (session_id);
-CREATE INDEX idx_enrollments_member_id
+CREATE INDEX IF NOT EXISTS idx_enrollments_member_id
     ON enrollments (member_id);

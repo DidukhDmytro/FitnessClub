@@ -10,6 +10,7 @@ import java.util.UUID;
 import com.example.fitnessclub.domain.enumerate.ReportStatus;
 import com.example.fitnessclub.exception.ApiMessages;
 import com.example.fitnessclub.integration.PostgreSqlTestContainerConfiguration;
+import com.example.fitnessclub.support.WorkloadTestSupport;
 import com.example.fitnessclub.web.dto.ClassSessionCreateRequestDto;
 import com.example.fitnessclub.web.dto.ClassSessionResponseDto;
 import com.example.fitnessclub.web.dto.EnrollmentRequestDto;
@@ -128,15 +129,9 @@ class DelayedReportE2EIT {
                 .returnResult()
                 .getResponseBody();
         assertThat(completed).isNotNull();
-        assertThat(completed.result()).anySatisfy(row -> {
-            assertThat(row.trainerId()).isEqualTo(trainer.id());
-            assertThat(row.sessionsTotal()).isEqualTo(1);
-            assertThat(row.scheduled()).isEqualTo(1);
-            assertThat(row.completed()).isZero();
-            assertThat(row.cancelled()).isZero();
-            assertThat(row.totalEnrolled()).isEqualTo(1);
-            assertThat(row.averageFillRate()).isEqualByComparingTo("0.50");
-        });
+        assertThat(completed.result()).anySatisfy(
+                row -> WorkloadTestSupport.assertWorkloadRow(row, trainer.id(), 1, 1, 0, 0, 1, "0.50")
+        );
         assertThat(completed.startedAt()).isNotNull();
         assertThat(completed.finishedAt()).isNotNull();
     }

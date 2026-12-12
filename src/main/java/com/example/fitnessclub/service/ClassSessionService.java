@@ -5,8 +5,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 import com.example.fitnessclub.domain.ClassSession;
@@ -19,6 +17,7 @@ import com.example.fitnessclub.exception.EntityNotFoundException;
 import com.example.fitnessclub.exception.InvalidArgumentException;
 import com.example.fitnessclub.exception.ServiceMessages;
 import com.example.fitnessclub.repository.ClassSessionRepository;
+import com.example.fitnessclub.repository.ClassSessionSpecifications;
 import com.example.fitnessclub.repository.EnrollmentRepository;
 import com.example.fitnessclub.repository.TrainerRepository;
 import lombok.RequiredArgsConstructor;
@@ -37,10 +36,6 @@ public class ClassSessionService {
     private static final int MIN_DURATION_MINUTES = 15;
     private static final int MAX_DURATION_MINUTES = 480;
     private static final int DAYS_PER_DATE_RANGE = 1;
-    private static final String TRAINER_FIELD = "trainer";
-    private static final String ID_FIELD = "id";
-    private static final String START_TIME_FIELD = "startTime";
-    private static final String STATUS_FIELD = "status";
 
     private final ClassSessionRepository classSessionRepository;
     private final TrainerRepository trainerRepository;
@@ -106,26 +101,20 @@ public class ClassSessionService {
 
     @Transactional(readOnly = true)
     public Page<ClassSession> list(UUID trainerId, LocalDate date, SessionStatus status, Pageable pageable) {
-        List<Specification<ClassSession>> filters = new ArrayList<>();
+        Specification<ClassSession> specification = Specification.unrestricted();
         if (trainerId != null) {
-            filters.add((root, query, builder) ->
-                    builder.equal(root.get(TRAINER_FIELD).get(ID_FIELD), trainerId));
+            specification = specification.and(ClassSessionSpecifications.hasTrainer(trainerId));
         }
         if (status != null) {
-            filters.add((root, query, builder) -> builder.equal(root.get(STATUS_FIELD), status));
+            specification = specification.and(ClassSessionSpecifications.hasStatus(status));
         }
         if (date != null) {
             Instant startOfDate = date.atStartOfDay(appZone).toInstant();
             Instant startOfNextDate = date.plusDays(DAYS_PER_DATE_RANGE).atStartOfDay(appZone).toInstant();
-            filters.add((root, query, builder) -> builder.and(
-                    builder.greaterThanOrEqualTo(root.get(START_TIME_FIELD), startOfDate),
-                    builder.lessThan(root.get(START_TIME_FIELD), startOfNextDate)
-            ));
+            specification = specification.and(
+                    ClassSessionSpecifications.startsBetween(startOfDate, startOfNextDate)
+            );
         }
-
-        Specification<ClassSession> specification = filters.stream()
-                .reduce((first, second) -> first.and(second))
-                .orElse((root, query, builder) -> builder.conjunction());
         return classSessionRepository.findAll(specification, pageable);
     }
 

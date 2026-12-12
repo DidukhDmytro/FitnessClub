@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.example.fitnessclub.domain.ClassSession;
+import com.example.fitnessclub.domain.Enrollment;
 import com.example.fitnessclub.domain.Member;
 import com.example.fitnessclub.domain.Trainer;
 import com.example.fitnessclub.domain.enumerate.EnrollmentStatus;
@@ -75,23 +76,22 @@ class PersistenceConstraintsIT {
         Trainer trainer = trainerRepository.saveAndFlush(trainer("unique-enrollment"));
         Member member = memberRepository.saveAndFlush(member("unique-enrollment"));
         ClassSession session = persistSession(trainer, SESSION_START, SESSION_END, 2, SessionStatus.SCHEDULED);
-        insertEnrollment(session.getId(), member.getId(), EnrollmentStatus.ACTIVE);
+        persistEnrollment(session, member, EnrollmentStatus.ACTIVE);
 
-        assertThatThrownBy(() -> insertEnrollment(session.getId(), member.getId(), EnrollmentStatus.CANCELLED))
+        assertThatThrownBy(() -> persistEnrollment(session, member, EnrollmentStatus.CANCELLED))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void classSessionTrainerForeignKeyIsEnforced() {
         UUID missingTrainerId = UUID.randomUUID();
-        assertThatThrownBy(() -> insertSession(
-                UUID.randomUUID(),
-                missingTrainerId,
+        Trainer missingTrainer = trainerRepository.getReferenceById(missingTrainerId);
+        assertThatThrownBy(() -> persistSession(
+                missingTrainer,
                 SESSION_START,
                 SESSION_END,
-                60,
                 2,
-                SessionStatus.SCHEDULED.name()
+                SessionStatus.SCHEDULED
         )).isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -100,7 +100,8 @@ class PersistenceConstraintsIT {
         Trainer trainer = trainerRepository.saveAndFlush(trainer("enrollment-fk"));
         ClassSession session = persistSession(trainer, SESSION_START, SESSION_END, 2, SessionStatus.SCHEDULED);
 
-        assertThatThrownBy(() -> insertEnrollment(session.getId(), UUID.randomUUID(), EnrollmentStatus.ACTIVE))
+        Member missingMember = memberRepository.getReferenceById(UUID.randomUUID());
+        assertThatThrownBy(() -> persistEnrollment(session, missingMember, EnrollmentStatus.ACTIVE))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -108,14 +109,12 @@ class PersistenceConstraintsIT {
     void sessionCapacityCheckConstraintIsEnforced() {
         Trainer trainer = trainerRepository.saveAndFlush(trainer("capacity-check"));
 
-        assertThatThrownBy(() -> insertSession(
-                UUID.randomUUID(),
-                trainer.getId(),
+        assertThatThrownBy(() -> persistSession(
+                trainer,
                 SESSION_START,
                 SESSION_END,
-                60,
                 0,
-                SessionStatus.SCHEDULED.name()
+                SessionStatus.SCHEDULED
         )).isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -123,14 +122,13 @@ class PersistenceConstraintsIT {
     void sessionDurationCheckConstraintIsEnforced() {
         Trainer trainer = trainerRepository.saveAndFlush(trainer("duration-check"));
 
-        assertThatThrownBy(() -> insertSession(
-                UUID.randomUUID(),
-                trainer.getId(),
+        assertThatThrownBy(() -> persistSessionWithDuration(
+                trainer,
                 SESSION_START,
-                SESSION_END,
+                SESSION_START.plusSeconds(14 * 60),
                 14,
                 2,
-                SessionStatus.SCHEDULED.name()
+                SessionStatus.SCHEDULED
         )).isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -138,15 +136,8 @@ class PersistenceConstraintsIT {
     void sessionStatusCheckConstraintIsEnforced() {
         Trainer trainer = trainerRepository.saveAndFlush(trainer("status-check"));
 
-        assertThatThrownBy(() -> insertSession(
-                UUID.randomUUID(),
-                trainer.getId(),
-                SESSION_START,
-                SESSION_END,
-                60,
-                2,
-                "INVALID"
-        )).isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> insertSessionWithInvalidStatus(trainer.getId()))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
@@ -154,14 +145,12 @@ class PersistenceConstraintsIT {
         Trainer trainer = trainerRepository.saveAndFlush(trainer("overlap"));
         persistSession(trainer, SESSION_START, SESSION_END, 8, SessionStatus.SCHEDULED);
 
-        assertThatThrownBy(() -> insertSession(
-                UUID.randomUUID(),
-                trainer.getId(),
+        assertThatThrownBy(() -> persistSession(
+                trainer,
                 SESSION_START.plusSeconds(30 * 60),
                 SESSION_END.plusSeconds(30 * 60),
-                60,
                 8,
-                SessionStatus.SCHEDULED.name()
+                SessionStatus.SCHEDULED
         )).isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -214,9 +203,9 @@ class PersistenceConstraintsIT {
                 4,
                 SessionStatus.COMPLETED
         );
-        insertEnrollment(scheduled.getId(), firstMember.getId(), EnrollmentStatus.ACTIVE);
-        insertEnrollment(completed.getId(), secondMember.getId(), EnrollmentStatus.ACTIVE);
-        insertEnrollment(completed.getId(), cancelledMember.getId(), EnrollmentStatus.ACTIVE);
+        persistEnrollment(scheduled, firstMember, EnrollmentStatus.ACTIVE);
+        persistEnrollment(completed, secondMember, EnrollmentStatus.ACTIVE);
+        persistEnrollment(completed, cancelledMember, EnrollmentStatus.ACTIVE);
         entityManager.flush();
         entityManager.clear();
 
@@ -251,30 +240,6 @@ class PersistenceConstraintsIT {
         assertThat(rows.getFirst().getAverageFillRate()).isEqualByComparingTo("0.50");
     }
 
-    private void insertSession(
-            UUID sessionId,
-            UUID trainerId,
-            Instant startTime,
-            Instant endTime,
-            int durationMinutes,
-            int capacity,
-            String status
-    ) {
-        jdbcTemplate.update("""
-                INSERT INTO class_sessions
-                    (id, name, trainer_id, start_time, duration_minutes, end_time, capacity, status, version)
-                VALUES (?, 'DB test', ?, ?, ?, ?, ?, ?, 0)
-                """,
-                sessionId,
-                trainerId,
-                offsetDateTime(startTime),
-                durationMinutes,
-                offsetDateTime(endTime),
-                capacity,
-                status
-        );
-    }
-
     private ClassSession persistSession(
             Trainer trainer,
             Instant startTime,
@@ -282,26 +247,52 @@ class PersistenceConstraintsIT {
             int capacity,
             SessionStatus status
     ) {
-        UUID sessionId = UUID.randomUUID();
-        insertSession(sessionId, trainer.getId(), startTime, endTime, 60, capacity, status.name());
-        return classSessionRepository.findById(sessionId).orElseThrow();
+        return persistSessionWithDuration(trainer, startTime, endTime, 60, capacity, status);
     }
 
-    private void insertEnrollment(UUID sessionId, UUID memberId, EnrollmentStatus status) {
+    private ClassSession persistSessionWithDuration(
+            Trainer trainer,
+            Instant startTime,
+            Instant endTime,
+            int durationMinutes,
+            int capacity,
+            SessionStatus status
+    ) {
+        ClassSession session = new ClassSession();
+        session.setName("DB test");
+        session.setTrainer(trainer);
+        session.setStartTime(startTime);
+        session.setDurationMinutes(durationMinutes);
+        session.setEndTime(endTime);
+        session.setCapacity(capacity);
+        session.setStatus(status);
+        return classSessionRepository.saveAndFlush(session);
+    }
+
+    private void persistEnrollment(
+            ClassSession session,
+            Member member,
+            EnrollmentStatus status
+    ) {
+        Enrollment enrollment = new Enrollment();
+        enrollment.setSession(session);
+        enrollment.setMember(member);
+        enrollment.setStatus(status);
+        enrollment.setEnrolledAt(SESSION_START);
+        enrollmentRepository.saveAndFlush(enrollment);
+    }
+
+    private void insertSessionWithInvalidStatus(UUID trainerId) {
         jdbcTemplate.update("""
-                INSERT INTO enrollments (id, session_id, member_id, status, enrolled_at)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO class_sessions
+                    (id, name, trainer_id, start_time, duration_minutes, end_time, capacity, status, version)
+                VALUES (?, 'DB test', ?, ?, 60, ?, 2, 'INVALID', 0)
                 """,
                 UUID.randomUUID(),
-                sessionId,
-                memberId,
-                status.name(),
-                offsetDateTime(SESSION_START)
+                trainerId,
+                OffsetDateTime.ofInstant(SESSION_START, ZoneOffset.UTC),
+                OffsetDateTime.ofInstant(SESSION_END, ZoneOffset.UTC)
         );
-    }
-
-    private OffsetDateTime offsetDateTime(Instant instant) {
-        return OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
     }
 
     private Trainer trainer(String prefix) {

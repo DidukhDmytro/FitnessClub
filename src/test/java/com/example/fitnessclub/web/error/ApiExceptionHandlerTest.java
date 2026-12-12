@@ -1,6 +1,6 @@
 package com.example.fitnessclub.web.error;
 
-import java.util.List;
+import java.util.UUID;
 import java.util.Set;
 
 import com.example.fitnessclub.exception.ApiMessages;
@@ -12,178 +12,227 @@ import jakarta.persistence.OptimisticLockException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
-import org.junit.jupiter.api.BeforeEach;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.http.MediaType;
 import org.springframework.mock.http.MockHttpInputMessage;
-import org.springframework.validation.BeanPropertyBindingResult;
-import org.springframework.validation.FieldError;
-import org.springframework.web.servlet.NoHandlerFoundException;
-import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@WebMvcTest(controllers = ApiExceptionHandlerTest.TestController.class)
+@Import({ApiExceptionHandler.class, ApiExceptionHandlerTest.TestController.class})
 class ApiExceptionHandlerTest {
 
-    private ApiExceptionHandler handler;
+    @Autowired
+    private MockMvc mockMvc;
 
-    @BeforeEach
-    void setUp() {
-        handler = new ApiExceptionHandler();
+    @Test
+    void mapsNotFoundTo404ProblemDetail() throws Exception {
+        mockMvc.perform(get("/test/not-found"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value(ApiMessages.NOT_FOUND_TITLE))
+                .andExpect(jsonPath("$.detail").isNotEmpty());
     }
 
     @Test
-    void mapsNotFoundTo404ProblemDetail() {
-        ProblemDetail problem = body(handler.handleEntityNotFound(new EntityNotFoundException(String.class, "id")));
+    void mapsBusinessAndUniquenessExceptionsTo409() throws Exception {
+        mockMvc.perform(get("/test/business"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value(ApiMessages.CONFLICT_TITLE))
+                .andExpect(jsonPath("$.detail").value("Rule violation"));
 
-        assertProblem(problem, HttpStatus.NOT_FOUND, ApiMessages.NOT_FOUND_TITLE);
+        mockMvc.perform(get("/test/duplicate"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value(ApiMessages.CONFLICT_TITLE));
     }
 
     @Test
-    void mapsBusinessAndUniquenessExceptionsTo409() {
-        ProblemDetail business = body(handler.handleConflict(new BusinessRuleViolationException("Rule violation")));
-        ProblemDetail duplicate = body(handler.handleConflict(
-                new EntityAlreadyExistsException(String.class, "email", "duplicate@example.com")
-        ));
+    void mapsDatabaseAndOptimisticLockConflictsWithoutLeakingDetails() throws Exception {
+        for (String path : new String[]{"integrity", "optimistic", "jpa-optimistic"}) {
+            String response = mockMvc.perform(get("/test/" + path))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.title").value(ApiMessages.CONFLICT_TITLE))
+                    .andExpect(jsonPath("$.detail").value(ApiMessages.DATA_CONFLICT_DETAIL))
+                    .andReturn().getResponse().getContentAsString();
 
-        assertProblem(business, HttpStatus.CONFLICT, ApiMessages.CONFLICT_TITLE);
-        assertThat(business.getDetail()).isEqualTo("Rule violation");
-        assertProblem(duplicate, HttpStatus.CONFLICT, ApiMessages.CONFLICT_TITLE);
-    }
-
-    @Test
-    void mapsDatabaseAndOptimisticLockConflictsWithoutLeakingDetails() {
-        String sensitiveDetail = "SQL select * from users; com.example.SecretEntity";
-        ProblemDetail integrity = body(handler.handleConflict(new DataIntegrityViolationException(sensitiveDetail)));
-        ProblemDetail optimistic = body(handler.handleConflict(new OptimisticLockingFailureException(sensitiveDetail)));
-        ProblemDetail jpaOptimistic = body(handler.handleConflict(new OptimisticLockException(sensitiveDetail)));
-
-        for (ProblemDetail problem : List.of(integrity, optimistic, jpaOptimistic)) {
-            assertProblem(problem, HttpStatus.CONFLICT, ApiMessages.CONFLICT_TITLE);
-            assertThat(problem.getDetail()).isEqualTo(ApiMessages.DATA_CONFLICT_DETAIL);
-            assertThat(problem.getDetail()).doesNotContain("SQL", "SecretEntity", "select");
+            assertNoSensitiveLeak(response);
         }
     }
 
     @Test
-    void mapsInvalidArgumentsAndPaginationTo400() {
-        ProblemDetail invalidArgument = body(handler.handleInvalidArgument(new InvalidArgumentException("Invalid period")));
-        ProblemDetail pagination = body(handler.handleInvalidPagination(new InvalidPaginationException()));
+    void mapsInvalidArgumentsAndPaginationTo400() throws Exception {
+        mockMvc.perform(get("/test/invalid-argument"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value(ApiMessages.INVALID_ARGUMENT_TITLE))
+                .andExpect(jsonPath("$.detail").value("Invalid period"));
 
-        assertProblem(invalidArgument, HttpStatus.BAD_REQUEST, ApiMessages.INVALID_ARGUMENT_TITLE);
-        assertThat(invalidArgument.getDetail()).isEqualTo("Invalid period");
-        assertProblem(pagination, HttpStatus.BAD_REQUEST, ApiMessages.BAD_REQUEST_TITLE);
-        assertThat(pagination.getDetail()).isEqualTo(ApiMessages.INVALID_PAGINATION);
+        mockMvc.perform(get("/test/pagination"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value(ApiMessages.BAD_REQUEST_TITLE))
+                .andExpect(jsonPath("$.detail").value(ApiMessages.INVALID_PAGINATION));
     }
 
     @Test
-    void includesFieldErrorsForBeanValidationFailures() {
-        BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(new Object(), "request");
-        bindingResult.addError(new FieldError("request", "email", "must be valid"));
-        org.springframework.web.bind.MethodArgumentNotValidException exception =
-                new org.springframework.web.bind.MethodArgumentNotValidException(null, bindingResult);
-
-        ProblemDetail problem = body(handler.handleMethodArgumentNotValid(
-                exception,
-                new HttpHeaders(),
-                HttpStatus.BAD_REQUEST,
-                null
-        ));
-
-        assertProblem(problem, HttpStatus.BAD_REQUEST, ApiMessages.VALIDATION_TITLE);
-        assertThat(problem.getDetail()).isEqualTo(ApiMessages.VALIDATION_FAILED);
-        assertThat(problem.getProperties()).containsEntry("errors", List.of("email: must be valid"));
+    void includesFieldErrorsForBeanValidationFailures() throws Exception {
+        mockMvc.perform(post("/test/validation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value(ApiMessages.VALIDATION_TITLE))
+                .andExpect(jsonPath("$.detail").value(ApiMessages.VALIDATION_FAILED))
+                .andExpect(jsonPath("$.errors").isArray())
+                .andExpect(jsonPath("$.errors[0]").value("name: must not be blank"));
     }
 
     @Test
-    void includesConstraintViolationsAsValidationErrors() {
-        ConstraintViolation<?> violation = mock(ConstraintViolation.class);
-        Path path = mock(Path.class);
-        when(path.toString()).thenReturn("request.name");
-        when(violation.getPropertyPath()).thenReturn(path);
-        when(violation.getMessage()).thenReturn("must not be blank");
-        ConstraintViolationException exception = new ConstraintViolationException(Set.of(violation));
-
-        ProblemDetail problem = body(handler.handleConstraintViolation(exception));
-
-        assertProblem(problem, HttpStatus.BAD_REQUEST, ApiMessages.VALIDATION_TITLE);
-        assertThat(problem.getProperties()).containsEntry("errors", List.of("request.name: must not be blank"));
+    void includesConstraintViolationsAsValidationErrors() throws Exception {
+        mockMvc.perform(get("/test/constraint-violation"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value(ApiMessages.VALIDATION_TITLE))
+                .andExpect(jsonPath("$.detail").value(ApiMessages.VALIDATION_FAILED))
+                .andExpect(jsonPath("$.errors").value(org.hamcrest.Matchers.contains("request.name: must not be blank")));
     }
 
     @Test
-    void mapsMalformedJsonAndTypeMismatchToSanitized400() {
-        HttpMessageNotReadableException malformedJson = new HttpMessageNotReadableException(
-                "secret parser internals",
-                new MockHttpInputMessage(new byte[0])
-        );
-        ProblemDetail malformed = body(handler.handleHttpMessageNotReadable(
-                malformedJson,
-                new HttpHeaders(),
-                HttpStatus.BAD_REQUEST,
-                null
-        ));
-        ProblemDetail mismatch = body(handler.handleTypeMismatch(
-                new org.springframework.beans.TypeMismatchException("invalid uuid", java.util.UUID.class),
-                new HttpHeaders(),
-                HttpStatus.BAD_REQUEST,
-                null
-        ));
+    void mapsMalformedJsonAndTypeMismatchToSanitized400() throws Exception {
+        mockMvc.perform(get("/test/malformed-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value(ApiMessages.BAD_REQUEST_TITLE))
+                .andExpect(jsonPath("$.detail").value(ApiMessages.BAD_REQUEST_DETAIL));
 
-        assertProblem(malformed, HttpStatus.BAD_REQUEST, ApiMessages.BAD_REQUEST_TITLE);
-        assertProblem(mismatch, HttpStatus.BAD_REQUEST, ApiMessages.BAD_REQUEST_TITLE);
-        assertThat(malformed.getDetail()).isEqualTo(ApiMessages.BAD_REQUEST_DETAIL);
-        assertThat(mismatch.getDetail()).isEqualTo(ApiMessages.BAD_REQUEST_DETAIL);
-        assertThat(malformed.getDetail()).doesNotContain("parser", "secret");
+        mockMvc.perform(get("/test/type-mismatch"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value(ApiMessages.BAD_REQUEST_TITLE))
+                .andExpect(jsonPath("$.detail").value(ApiMessages.BAD_REQUEST_DETAIL));
     }
 
     @Test
     void mapsUnknownRoutesTo404() throws Exception {
-        ProblemDetail noHandler = body(handler.handleNoHandlerFoundException(
-                new NoHandlerFoundException("GET", "/unknown", new HttpHeaders()),
-                new HttpHeaders(),
-                HttpStatus.NOT_FOUND,
-                null
-        ));
-        ProblemDetail noResource = body(handler.handleNoResourceFoundException(
-                new NoResourceFoundException(HttpMethod.GET, "/unknown", "/unknown"),
-                new HttpHeaders(),
-                HttpStatus.NOT_FOUND,
-                null
-        ));
-
-        assertProblem(noHandler, HttpStatus.NOT_FOUND, ApiMessages.NOT_FOUND_TITLE);
-        assertProblem(noResource, HttpStatus.NOT_FOUND, ApiMessages.NOT_FOUND_TITLE);
-        assertThat(noHandler.getDetail()).isEqualTo(ApiMessages.NOT_FOUND_DETAIL);
-        assertThat(noResource.getDetail()).isEqualTo(ApiMessages.NOT_FOUND_DETAIL);
+        mockMvc.perform(get("/test/unknown"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value(ApiMessages.NOT_FOUND_TITLE));
     }
 
     @Test
-    void sanitizesUnexpectedServerErrors() {
-        ProblemDetail problem = body(handler.handleUnexpected(
-                new IllegalStateException("SELECT * FROM secret; com.example.SecretEntity")
-        ));
+    void sanitizesUnexpectedServerErrors() throws Exception {
+        String response = mockMvc.perform(get("/test/unexpected"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.title").value(ApiMessages.INTERNAL_SERVER_ERROR_TITLE))
+                .andExpect(jsonPath("$.detail").value(ApiMessages.INVALID_SERVER_ERROR_DETAIL))
+                .andReturn().getResponse().getContentAsString();
 
-        assertProblem(problem, HttpStatus.INTERNAL_SERVER_ERROR, ApiMessages.INTERNAL_SERVER_ERROR_TITLE);
-        assertThat(problem.getDetail()).isEqualTo(ApiMessages.INVALID_SERVER_ERROR_DETAIL);
-        assertThat(problem.getDetail()).doesNotContain("SELECT", "secret", "SecretEntity", "IllegalStateException");
+        assertNoSensitiveLeak(response);
     }
 
-    private ProblemDetail body(org.springframework.http.ResponseEntity<Object> response) {
-        assertThat(response.getBody()).isInstanceOf(ProblemDetail.class);
-        return (ProblemDetail) response.getBody();
+    private void assertNoSensitiveLeak(String response) {
+        assertThat(response)
+                .doesNotContain("SQL", "select", "secret", "SecretEntity", "IllegalStateException");
+        assertThat(response).doesNotContain("com.example");
     }
 
-    private void assertProblem(ProblemDetail problem, HttpStatus status, String title) {
-        assertThat(problem.getStatus()).isEqualTo(status.value());
-        assertThat(problem.getTitle()).isEqualTo(title);
-        assertThat(problem.getDetail()).isNotBlank();
+    record ValidationRequest(@NotBlank(message = "must not be blank") String name) {
+    }
+
+    @RestController
+    static class TestController {
+
+        @GetMapping("/test/not-found")
+        void notFound() {
+            throw new EntityNotFoundException(String.class, "id");
+        }
+
+        @GetMapping("/test/business")
+        void business() {
+            throw new BusinessRuleViolationException("Rule violation");
+        }
+
+        @GetMapping("/test/duplicate")
+        void duplicate() {
+            throw new EntityAlreadyExistsException(String.class, "email", "duplicate@example.com");
+        }
+
+        @GetMapping("/test/integrity")
+        void integrity() {
+            throw new DataIntegrityViolationException(
+                    "SQL select * from users; com.example.SecretEntity"
+            );
+        }
+
+        @GetMapping("/test/optimistic")
+        void optimistic() {
+            throw new OptimisticLockingFailureException(
+                    "SQL select * from users; com.example.SecretEntity"
+            );
+        }
+
+        @GetMapping("/test/jpa-optimistic")
+        void jpaOptimistic() {
+            throw new OptimisticLockException(
+                    "SQL select * from users; com.example.SecretEntity"
+            );
+        }
+
+        @GetMapping("/test/invalid-argument")
+        void invalidArgument() {
+            throw new InvalidArgumentException("Invalid period");
+        }
+
+        @GetMapping("/test/pagination")
+        void pagination() {
+            throw new InvalidPaginationException();
+        }
+
+        @PostMapping("/test/validation")
+        void validation(@Valid @RequestBody ValidationRequest request) {
+        }
+
+        @GetMapping("/test/constraint-violation")
+        void constraintViolation() {
+            ConstraintViolation<?> violation = mock(ConstraintViolation.class);
+            Path path = mock(Path.class);
+            when(path.toString()).thenReturn("request.name");
+            when(violation.getPropertyPath()).thenReturn(path);
+            when(violation.getMessage()).thenReturn("must not be blank");
+            throw new ConstraintViolationException(Set.of(violation));
+        }
+
+        @GetMapping("/test/malformed-json")
+        void malformedJson() {
+            throw new HttpMessageNotReadableException(
+                    "secret parser internals",
+                    new MockHttpInputMessage(new byte[0])
+            );
+        }
+
+        @GetMapping("/test/type-mismatch")
+        void typeMismatch() {
+            throw new TypeMismatchException("invalid uuid", UUID.class);
+        }
+
+        @GetMapping("/test/unexpected")
+        void unexpected() {
+            throw new IllegalStateException(
+                    "SELECT * FROM secret; com.example.SecretEntity"
+            );
+        }
     }
 }

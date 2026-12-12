@@ -58,6 +58,8 @@ All endpoints are under `/api`. JSON request and response bodies use records.
 | `GET` | `/api/reports/{id}` | Poll report task and read its result | `200 OK` |
 
 List endpoints accept `page` (default `0`), `size` (default `20`, maximum `50`), and `sort=property,asc|desc`. Sort properties are whitelisted by resource. Session `date` uses ISO-8601 and the configured `app.zone`. Report date ranges are inclusive and may span at most 366 days.
+Trainer, member, and session responses omit entity versions, and paginated responses omit the `first` and `last` fields.
+Paginated responses contain `content`, `page`, `size`, `totalElements`, and `totalPages`.
 
 ### Status codes and errors
 
@@ -129,6 +131,8 @@ Hibernate is configured with `ddl-auto: validate`; database DDL is maintained on
 | `V3__report_tasks.sql` | Persists asynchronous report task state, period, JSON result, error, timestamps, and version |
 
 All event timestamps use `TIMESTAMPTZ`. `class_sessions` stores `end_time`, computed by the service as start plus duration. PostgreSQL 18 is required for local development and integration testing.
+
+Because the migrations were edited in place, a local database must be recreated with `docker compose down -v && docker compose up -d`.
 
 ## Tests
 

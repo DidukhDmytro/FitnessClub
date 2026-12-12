@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.mockito.invocation.InvocationOnMock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -41,11 +42,11 @@ class ReportExecutorRejectionIT extends IntegrationTest {
     void rejectedReportSubmissionIsPersistedAsFailed() throws Exception {
         CountDownLatch firstCalculationStarted = new CountDownLatch(1);
         CountDownLatch releaseFirstCalculation = new CountDownLatch(1);
-        doAnswer(invocation -> {
-            firstCalculationStarted.countDown();
-            releaseFirstCalculation.await();
-            return invocation.callRealMethod();
-        }).when(calculator).calculate(any(LocalDate.class), any(LocalDate.class));
+        doAnswer(invocation -> delayFirstCalculation(
+                invocation,
+                firstCalculationStarted,
+                releaseFirstCalculation
+        )).when(calculator).calculate(any(LocalDate.class), any(LocalDate.class));
 
         ReportTask firstTask = reportTaskService.requestTrainerWorkload(REPORT_FROM, REPORT_TO);
         try {
@@ -65,5 +66,15 @@ class ReportExecutorRejectionIT extends IntegrationTest {
                 .atMost(WAIT_TIMEOUT)
                 .untilAsserted(() -> assertThat(reportTaskService.get(firstTask.getId()).getStatus())
                         .isEqualTo(ReportStatus.DONE));
+    }
+
+    private Object delayFirstCalculation(
+            InvocationOnMock invocation,
+            CountDownLatch firstCalculationStarted,
+            CountDownLatch releaseFirstCalculation
+    ) throws Throwable {
+        firstCalculationStarted.countDown();
+        releaseFirstCalculation.await();
+        return invocation.callRealMethod();
     }
 }

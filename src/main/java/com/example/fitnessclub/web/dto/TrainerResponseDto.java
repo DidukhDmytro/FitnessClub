@@ -6,7 +6,6 @@ public record TrainerResponseDto(
         UUID id,
         String fullName,
         String email,
-        String specialization,
-        long version
+        String specialization
 ) {
 }

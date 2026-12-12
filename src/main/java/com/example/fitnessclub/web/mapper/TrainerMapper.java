@@ -3,10 +3,12 @@ package com.example.fitnessclub.web.mapper;
 import com.example.fitnessclub.domain.Trainer;
 import com.example.fitnessclub.web.dto.PageResponseDto;
 import com.example.fitnessclub.web.dto.TrainerResponseDto;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class TrainerMapper {
 
     public TrainerResponseDto toResponse(Trainer trainer) {
@@ -14,8 +16,7 @@ public class TrainerMapper {
                 trainer.getId(),
                 trainer.getFullName(),
                 trainer.getEmail(),
-                trainer.getSpecialization(),
-                trainer.getVersion()
+                trainer.getSpecialization()
         );
     }
 
@@ -25,9 +26,7 @@ public class TrainerMapper {
                 page.getNumber(),
                 page.getSize(),
                 page.getTotalElements(),
-                page.getTotalPages(),
-                page.isFirst(),
-                page.isLast()
+                page.getTotalPages()
         );
     }
 }

@@ -30,6 +30,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
+import org.mockito.invocation.InvocationOnMock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -498,11 +499,7 @@ class ClassSessionServiceTest {
                         startTime
                 ))
                 .thenReturn(false);
-        when(classSessionRepository.save(any(ClassSession.class))).thenAnswer(invocation -> {
-            ClassSession created = invocation.getArgument(0);
-            created.setId(SESSION_ID);
-            return created;
-        });
+        assignIdOnSave();
         ClassSession session = classSessionService.create(
                 "Class",
                 TRAINER_ID,
@@ -529,7 +526,7 @@ class ClassSessionServiceTest {
         member.setId(memberId);
         member.setFullName("Member " + name);
         member.setEmail(name + "@example.com");
-        when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(session);
+        when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(Optional.of(session));
         when(memberRepository.findById(memberId)).thenReturn(Optional.of(member));
         when(enrollmentRepository.existsBySessionIdAndMemberId(SESSION_ID, memberId)).thenReturn(false);
         when(enrollmentRepository.countBySessionIdAndStatus(SESSION_ID, EnrollmentStatus.ACTIVE)).thenReturn(0L, 1L);
@@ -541,6 +538,17 @@ class ClassSessionServiceTest {
                 memberRepository,
                 FIXED_CLOCK
         ).enroll(SESSION_ID, memberId);
+    }
+
+    private void assignIdOnSave() {
+        when(classSessionRepository.save(any(ClassSession.class)))
+                .thenAnswer(this::assignIdToSavedSession);
+    }
+
+    private ClassSession assignIdToSavedSession(InvocationOnMock invocation) {
+        ClassSession created = invocation.getArgument(0);
+        created.setId(SESSION_ID);
+        return created;
     }
 
 }

@@ -1,6 +1,7 @@
 package com.example.fitnessclub.repository;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.example.fitnessclub.domain.ClassSession;
@@ -32,6 +33,10 @@ public interface ClassSessionRepository extends JpaRepository<ClassSession, UUID
     );
 
     @Lock(LockModeType.OPTIMISTIC_FORCE_INCREMENT)
-    @Query("SELECT session FROM ClassSession session WHERE session.id = :id")
-    ClassSession findByIdForEnroll(@Param("id") UUID id);
+    @Query("""
+        SELECT session
+        FROM ClassSession session
+        WHERE session.id = :id
+        """)
+    Optional<ClassSession> findByIdForEnroll(@Param("id") UUID id);
 }

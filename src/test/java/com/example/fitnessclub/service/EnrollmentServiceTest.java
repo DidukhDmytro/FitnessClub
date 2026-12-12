@@ -70,7 +70,7 @@ class EnrollmentServiceTest {
     void enrollsAtExactlyTwoHourBoundaryWithForceIncrementLockAndFixedTime() {
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(2)), 2);
         Member member = member();
-        when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(session);
+        when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(Optional.of(session));
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member));
         when(enrollmentRepository.existsBySessionIdAndMemberId(SESSION_ID, MEMBER_ID)).thenReturn(false);
         when(enrollmentRepository.countBySessionIdAndStatus(SESSION_ID, EnrollmentStatus.ACTIVE)).thenReturn(1L);
@@ -96,7 +96,7 @@ class EnrollmentServiceTest {
     @Test
     void rejectsEnrollAtOneHourFiftyNineMinutesWithoutSaving() {
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofMinutes(119)), 2);
-        when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(session);
+        when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(Optional.of(session));
 
         assertThatThrownBy(() -> enrollmentService.enroll(SESSION_ID, MEMBER_ID))
                 .isInstanceOf(BusinessRuleViolationException.class);
@@ -108,7 +108,7 @@ class EnrollmentServiceTest {
 
     @Test
     void rejectsEnrollWhenSessionDoesNotExistWithoutSaving() {
-        when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(null);
+        when(classSessionRepository.findByIdForEnroll(SESSION_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> enrollmentService.enroll(SESSION_ID, MEMBER_ID))
                 .isInstanceOf(EntityNotFoundException.class);
@@ -123,7 +123,7 @@ class EnrollmentServiceTest {
     void rejectsEnrollForNonScheduledSessionWithoutSaving(SessionStatus status) {
         ClassSession session = session(status, NOW.plus(Duration.ofHours(3)), 2);
         when(classSessionRepository.findByIdForEnroll(SESSION_ID))
-                .thenReturn(session);
+                .thenReturn(Optional.of(session));
 
         assertThatThrownBy(() -> enrollmentService.enroll(SESSION_ID, MEMBER_ID))
                 .isInstanceOf(InvalidStateTransitionException.class);
@@ -137,7 +137,7 @@ class EnrollmentServiceTest {
     void rejectsEnrollWhenMemberDoesNotExistWithoutSaving() {
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(3)), 2);
         when(classSessionRepository.findByIdForEnroll(SESSION_ID))
-                .thenReturn(session);
+                .thenReturn(Optional.of(session));
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> enrollmentService.enroll(SESSION_ID, MEMBER_ID))
@@ -153,7 +153,7 @@ class EnrollmentServiceTest {
     void rejectsDuplicateEnrollmentWithoutSaving() {
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(3)), 2);
         when(classSessionRepository.findByIdForEnroll(SESSION_ID))
-                .thenReturn(session);
+                .thenReturn(Optional.of(session));
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member()));
         when(enrollmentRepository.existsBySessionIdAndMemberId(SESSION_ID, MEMBER_ID)).thenReturn(true);
 
@@ -171,7 +171,7 @@ class EnrollmentServiceTest {
     void rejectsEnrollmentWhenCapacityIsReachedWithoutSaving() {
         ClassSession session = session(SessionStatus.SCHEDULED, NOW.plus(Duration.ofHours(3)), 2);
         when(classSessionRepository.findByIdForEnroll(SESSION_ID))
-                .thenReturn(session);
+                .thenReturn(Optional.of(session));
         when(memberRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member()));
         when(enrollmentRepository.existsBySessionIdAndMemberId(SESSION_ID, MEMBER_ID)).thenReturn(false);
         when(enrollmentRepository.countBySessionIdAndStatus(SESSION_ID, EnrollmentStatus.ACTIVE)).thenReturn(2L);

@@ -43,7 +43,7 @@ class EntityMapperTest {
         TrainerMapper mapper = new TrainerMapper();
 
         assertThat(mapper.toResponse(trainer)).isEqualTo(
-                new TrainerResponseDto(TRAINER_ID, "Trainer", "trainer@example.com", "Strength", 4)
+                new TrainerResponseDto(TRAINER_ID, "Trainer", "trainer@example.com", "Strength")
         );
 
         PageResponseDto<TrainerResponseDto> page = mapper.toPageResponse(
@@ -54,8 +54,6 @@ class EntityMapperTest {
         assertThat(page.size()).isEqualTo(2);
         assertThat(page.totalElements()).isEqualTo(5);
         assertThat(page.totalPages()).isEqualTo(3);
-        assertThat(page.first()).isFalse();
-        assertThat(page.last()).isFalse();
     }
 
     @Test
@@ -69,7 +67,7 @@ class EntityMapperTest {
         MemberMapper mapper = new MemberMapper();
 
         assertThat(mapper.toResponse(member)).isEqualTo(
-                new MemberResponseDto(MEMBER_ID, "Member", "member@example.com", "555-0100", 2)
+                new MemberResponseDto(MEMBER_ID, "Member", "member@example.com", "555-0100")
         );
         assertThat(mapper.toPageResponse(new PageImpl<>(List.of(member)))
                 .content()).containsExactly(mapper.toResponse(member));
@@ -99,8 +97,7 @@ class EntityMapperTest {
                 60,
                 END,
                 12,
-                SessionStatus.SCHEDULED,
-                3
+                SessionStatus.SCHEDULED
         );
         assertThat(mapper.toResponse(session)).isEqualTo(expected);
         assertThat(mapper.toPageResponse(new PageImpl<>(List.of(session))).content()).containsExactly(expected);

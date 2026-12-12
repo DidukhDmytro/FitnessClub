@@ -1,5 +1,8 @@
 package com.example.fitnessclub.web.dto;
 
+import lombok.experimental.UtilityClass;
+
+@UtilityClass
 public class ApiLimits {
 
     public static final int FULL_NAME_MAX_LENGTH = 255;
@@ -10,7 +13,4 @@ public class ApiLimits {
     public static final int MIN_SESSION_DURATION_MINUTES = 15;
     public static final int MAX_SESSION_DURATION_MINUTES = 480;
     public static final int MIN_SESSION_CAPACITY = 1;
-
-    private ApiLimits() {
-    }
 }

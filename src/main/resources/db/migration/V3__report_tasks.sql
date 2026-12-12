@@ -1,4 +1,4 @@
-CREATE TABLE report_tasks
+CREATE TABLE IF NOT EXISTS report_tasks
 (
     id           UUID         PRIMARY KEY,
     task_type    VARCHAR(50)  NOT NULL,

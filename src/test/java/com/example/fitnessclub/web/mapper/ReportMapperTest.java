@@ -10,14 +10,17 @@ import com.example.fitnessclub.domain.enumerate.ReportStatus;
 import com.example.fitnessclub.web.dto.ReportTaskAcceptedResponseDto;
 import com.example.fitnessclub.web.dto.ReportTaskResponseDto;
 import com.example.fitnessclub.web.dto.TrainerWorkloadRowDto;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.json.JsonTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+@JsonTest
 class ReportMapperTest {
 
     private static final UUID TASK_ID = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
@@ -30,9 +33,12 @@ class ReportMapperTest {
 
     private ReportMapper reportMapper;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
     @BeforeEach
     void setUp() {
-        reportMapper = new ReportMapper(JsonMapper.builder().build());
+        reportMapper = new ReportMapper(objectMapper);
     }
 
     @Test

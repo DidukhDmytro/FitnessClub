@@ -33,10 +33,8 @@ public class EnrollmentService {
     private final Clock clock;
 
     public Enrollment enroll(UUID sessionId, UUID memberId) {
-        ClassSession session = classSessionRepository.findByIdForEnroll(sessionId);
-        if (session == null) {
-            throw new EntityNotFoundException(ClassSession.class, sessionId);
-        }
+        ClassSession session = classSessionRepository.findByIdForEnroll(sessionId)
+                .orElseThrow(() -> new EntityNotFoundException(ClassSession.class, sessionId));
         SessionServiceRules.requireScheduled(session);
         requireEnrollmentWindowOpen(session);
 

@@ -1,45 +1,38 @@
 package com.example.fitnessclub.web.dto;
 
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import jakarta.validation.ValidatorFactory;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.validation.autoconfigure.ValidationAutoConfiguration;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@ExtendWith(SpringExtension.class)
+@ContextConfiguration(classes = RequestDtoValidationTest.TestConfiguration.class)
 class RequestDtoValidationTest {
 
-    private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
-    private static final Clock FIXED_CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
+    private static final Instant NOW = Instant.now();
     private static final UUID ID = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static final String VALID_EMAIL = "member@example.com";
     private static final Instant FUTURE = NOW.plusSeconds(60);
 
-    private ValidatorFactory validatorFactory;
+    @Autowired
     private Validator validator;
 
-    @BeforeEach
-    void setUp() {
-        validatorFactory = Validation.byDefaultProvider()
-                .configure()
-                .clockProvider(() -> FIXED_CLOCK)
-                .buildValidatorFactory();
-        validator = validatorFactory.getValidator();
-    }
-
-    @AfterEach
-    void tearDown() {
-        validatorFactory.close();
+    @Configuration(proxyBeanMethods = false)
+    @ImportAutoConfiguration(ValidationAutoConfiguration.class)
+    static class TestConfiguration {
     }
 
     @Test

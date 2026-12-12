@@ -7,8 +7,6 @@ public record PageResponseDto<T>(
         int page,
         int size,
         long totalElements,
-        int totalPages,
-        boolean first,
-        boolean last
+        int totalPages
 ) {
 }

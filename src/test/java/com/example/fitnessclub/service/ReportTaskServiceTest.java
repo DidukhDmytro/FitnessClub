@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
+import org.mockito.invocation.InvocationOnMock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
@@ -56,11 +57,7 @@ class ReportTaskServiceTest {
 
     @Test
     void createsPendingTaskAndPublishesItsIdAfterSaving() {
-        when(reportTaskRepository.save(any(ReportTask.class))).thenAnswer(invocation -> {
-            ReportTask task = invocation.getArgument(0);
-            task.setId(TASK_ID);
-            return task;
-        });
+        assignIdOnSave();
 
         ReportTask result = reportTaskService.requestTrainerWorkload(FROM, TO);
 
@@ -248,11 +245,7 @@ class ReportTaskServiceTest {
     }
 
     private ReportTask task(ReportStatus status) {
-        when(reportTaskRepository.save(any(ReportTask.class))).thenAnswer(invocation -> {
-            ReportTask taskToSave = invocation.getArgument(0);
-            taskToSave.setId(TASK_ID);
-            return taskToSave;
-        });
+        assignIdOnSave();
         ReportTask task = reportTaskService.requestTrainerWorkload(FROM, TO);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
         if (status != ReportStatus.PENDING) {
@@ -265,6 +258,17 @@ class ReportTaskServiceTest {
         }
         reset(reportTaskRepository, eventPublisher);
         when(reportTaskRepository.findById(TASK_ID)).thenReturn(Optional.of(task));
+        return task;
+    }
+
+    private void assignIdOnSave() {
+        when(reportTaskRepository.save(any(ReportTask.class)))
+                .thenAnswer(this::assignIdToSavedTask);
+    }
+
+    private ReportTask assignIdToSavedTask(InvocationOnMock invocation) {
+        ReportTask task = invocation.getArgument(0);
+        task.setId(TASK_ID);
         return task;
     }
 }

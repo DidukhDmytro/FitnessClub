@@ -1,5 +1,8 @@
 package com.example.fitnessclub.exception;
 
+import lombok.experimental.UtilityClass;
+
+@UtilityClass
 public class ApiMessages {
 
     public static final String FULL_NAME_REQUIRED = "Full name is required";
@@ -35,7 +38,4 @@ public class ApiMessages {
     public static final String INTERNAL_SERVER_ERROR_TITLE = "Internal server error";
     public static final String INVALID_SERVER_ERROR_DETAIL = "The server could not complete the request";
     public static final String UNEXPECTED_ERROR = "An unexpected error occurred";
-
-    private ApiMessages() {
-    }
 }

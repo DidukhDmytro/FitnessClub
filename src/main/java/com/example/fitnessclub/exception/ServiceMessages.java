@@ -1,5 +1,8 @@
 package com.example.fitnessclub.exception;
 
+import lombok.experimental.UtilityClass;
+
+@UtilityClass
 public class ServiceMessages {
 
     public static final String TRAINER_HAS_SESSIONS = "Trainer cannot be deleted while sessions exist";
@@ -26,7 +29,4 @@ public class ServiceMessages {
     public static final String REPORT_FAILURE_STATUS_FAILED_LOG = "Could not mark report task %s as failed";
     public static final String REPORT_FAILURE_STATUS_UPDATE = "Could not persist failed report task status";
     public static final String REPORT_CALCULATION_INTERRUPTED = "Report calculation was interrupted";
-
-    private ServiceMessages() {
-    }
 }

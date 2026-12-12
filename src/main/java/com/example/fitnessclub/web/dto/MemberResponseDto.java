@@ -6,7 +6,6 @@ public record MemberResponseDto(
         UUID id,
         String fullName,
         String email,
-        String phone,
-        long version
+        String phone
 ) {
 }

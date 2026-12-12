@@ -13,7 +13,6 @@ public record ClassSessionResponseDto(
         int durationMinutes,
         Instant endTime,
         int capacity,
-        SessionStatus status,
-        long version
+        SessionStatus status
 ) {
 }
